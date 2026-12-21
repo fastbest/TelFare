@@ -12,6 +12,14 @@ Telefonu Wi-Fi üzerinden bilgisayar faresi ve klavyesi yapar.
 2. Telefon ve bilgisayar aynı Wi-Fi'da olsun.
 3. Telefonda TelFare → **Bağlan** → listeden bilgisayarı seçin (bulamazsa PC penceresindeki IP'yi yazın).
 
+## Bluetooth (program gerekmez, Android 9+)
+1. TelFare → Bağlan → Bluetooth ile → **Görünür yap**.
+2. Laptopta Ayarlar → Bluetooth → Cihaz ekle → telefonu seçin.
+3. Sonraki seferlerde uygulamayı açmanız yeterli, kendiliğinden bağlanır.
+
+Wi-Fi ve Bluetooth birlikte açık kalır; ikisi de bağlıysa Bluetooth kullanılır.
+Not: Bluetooth'ta klavye İngilizce harflerle yazar; Türkçe/Kiril harfler için Wi-Fi kullanın.
+
 ## Hareketler
 - Tek parmak kaydır: imleç
 - Dokun: sol tık · iki parmakla dokun: sağ tık

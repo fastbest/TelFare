@@ -2,6 +2,12 @@ package uz.fastbest.telfare;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -28,7 +34,10 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
+@SuppressLint("MissingPermission")
 public class MainActivity extends Activity {
+
+    private BtHid bt;
 
     private final Baglanti baglanti = new Baglanti();
     private final Handler ana = new Handler(Looper.getMainLooper());
@@ -55,18 +64,19 @@ public class MainActivity extends Activity {
         yazi = findViewById(R.id.yazi);
 
         baglanti.baslat();
+        btBaslat();
 
         pad.setHassasiyet(ayar.getFloat("hassasiyet", 1.6f));
         tersKaydirma = ayar.getBoolean("ters", false);
         pad.setOlay(new TouchpadView.Olay() {
             @Override
             public void hareket(int dx, int dy) {
-                baglanti.gonder("M " + dx + " " + dy);
+                gonder("M " + dx + " " + dy);
             }
 
             @Override
             public void tik(int tus) {
-                baglanti.gonder("C " + tus);
+                gonder("C " + tus);
                 titret();
             }
 
@@ -81,7 +91,7 @@ public class MainActivity extends Activity {
         basiliTut(findViewById(R.id.btnSag), 2);
         basiliTut(findViewById(R.id.btnOrta), 3);
 
-        findViewById(R.id.btnBaglan).setOnClickListener(v -> baglanDiyalogu());
+        findViewById(R.id.btnBaglan).setOnClickListener(v -> yolSec());
         findViewById(R.id.btnAyar).setOnClickListener(v -> ayarDiyalogu());
 
         altSiraKur();
@@ -89,7 +99,7 @@ public class MainActivity extends Activity {
 
         String sonIp = ayar.getString("ip", null);
         if (sonIp != null) baglanti.hedefAyarla(sonIp);
-        else ana.postDelayed(this::baglanDiyalogu, 400);
+        else if (ayar.getString("bt", null) == null) ana.postDelayed(this::yolSec, 400);
 
         durumGuncelle();
     }
@@ -98,13 +108,14 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         ana.removeCallbacksAndMessages(null);
         baglanti.durdur();
+        if (bt != null) bt.durdur();
         super.onDestroy();
     }
 
     private void kaydir(int adim) {
         // parmak aşağı = sayfa aşağı (telefon gibi). Ayarlardan ters çevrilebilir.
         int yon = tersKaydirma ? adim : -adim;
-        baglanti.gonder("W " + yon);
+        gonder("W " + yon);
     }
 
     private void titret() {
@@ -117,13 +128,13 @@ public class MainActivity extends Activity {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     view.setPressed(true);
-                    baglanti.gonder("D " + tus);
+                    gonder("D " + tus);
                     titret();
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     view.setPressed(false);
-                    baglanti.gonder("U " + tus);
+                    gonder("U " + tus);
                     return true;
             }
             return true;
@@ -155,24 +166,24 @@ public class MainActivity extends Activity {
     private void altSiraKur() {
         LinearLayout sira = findViewById(R.id.altSira);
         sirayaEkle(sira, kucukTus("⌨", v -> klavyeAcKapa()), true);
-        sirayaEkle(sira, kucukTus("🔇", v -> baglanti.gonder("K mute")), false);
-        sirayaEkle(sira, kucukTus("🔉", v -> baglanti.gonder("K voldown")), false);
-        sirayaEkle(sira, kucukTus("🔊", v -> baglanti.gonder("K volup")), false);
-        sirayaEkle(sira, kucukTus("⏮", v -> baglanti.gonder("K prev")), false);
-        sirayaEkle(sira, kucukTus("⏯", v -> baglanti.gonder("K play")), false);
-        sirayaEkle(sira, kucukTus("⏭", v -> baglanti.gonder("K next")), false);
+        sirayaEkle(sira, kucukTus("🔇", v -> gonder("K mute")), false);
+        sirayaEkle(sira, kucukTus("🔉", v -> gonder("K voldown")), false);
+        sirayaEkle(sira, kucukTus("🔊", v -> gonder("K volup")), false);
+        sirayaEkle(sira, kucukTus("⏮", v -> gonder("K prev")), false);
+        sirayaEkle(sira, kucukTus("⏯", v -> gonder("K play")), false);
+        sirayaEkle(sira, kucukTus("⏭", v -> gonder("K next")), false);
     }
 
     private void klavyeKur() {
         LinearLayout sira = findViewById(R.id.ozelTuslar);
-        sirayaEkle(sira, kucukTus("Esc", v -> baglanti.gonder("K esc")), true);
-        sirayaEkle(sira, kucukTus("Tab", v -> baglanti.gonder("K tab")), false);
-        sirayaEkle(sira, kucukTus("←", v -> baglanti.gonder("K left")), false);
-        sirayaEkle(sira, kucukTus("↑", v -> baglanti.gonder("K up")), false);
-        sirayaEkle(sira, kucukTus("↓", v -> baglanti.gonder("K down")), false);
-        sirayaEkle(sira, kucukTus("→", v -> baglanti.gonder("K right")), false);
-        sirayaEkle(sira, kucukTus("⌫", v -> baglanti.gonder("K back")), false);
-        sirayaEkle(sira, kucukTus("Enter", v -> baglanti.gonder("K enter")), false);
+        sirayaEkle(sira, kucukTus("Esc", v -> gonder("K esc")), true);
+        sirayaEkle(sira, kucukTus("Tab", v -> gonder("K tab")), false);
+        sirayaEkle(sira, kucukTus("←", v -> gonder("K left")), false);
+        sirayaEkle(sira, kucukTus("↑", v -> gonder("K up")), false);
+        sirayaEkle(sira, kucukTus("↓", v -> gonder("K down")), false);
+        sirayaEkle(sira, kucukTus("→", v -> gonder("K right")), false);
+        sirayaEkle(sira, kucukTus("⌫", v -> gonder("K back")), false);
+        sirayaEkle(sira, kucukTus("Enter", v -> gonder("K enter")), false);
 
         yazi.addTextChangedListener(new TextWatcher() {
             @Override
@@ -182,10 +193,10 @@ public class MainActivity extends Activity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 if (yaziKodla) return;
-                for (int i = 0; i < before; i++) baglanti.gonder("K back");
+                for (int i = 0; i < before; i++) gonder("K back");
                 if (count > 0) {
                     String yeni = s.subSequence(start, start + count).toString();
-                    baglanti.gonder("T " + yeni);
+                    gonder("T " + yeni);
                 }
             }
 
@@ -202,7 +213,7 @@ public class MainActivity extends Activity {
         yazi.setOnEditorActionListener((v, id, e) -> {
             if (id == EditorInfo.IME_ACTION_SEND || id == EditorInfo.IME_ACTION_DONE
                     || (e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
-                baglanti.gonder("K enter");
+                gonder("K enter");
                 yaziKodla = true;
                 yazi.setText("");
                 yaziKodla = false;
@@ -214,7 +225,7 @@ public class MainActivity extends Activity {
             // kutu boşken silme tuşu metin değişikliği üretmez; burada yakala
             if (kod == KeyEvent.KEYCODE_DEL && e.getAction() == KeyEvent.ACTION_DOWN
                     && yazi.length() == 0) {
-                baglanti.gonder("K back");
+                gonder("K back");
                 return true;
             }
             return false;
@@ -234,18 +245,124 @@ public class MainActivity extends Activity {
     }
 
     private void durumGuncelle() {
-        boolean bagli = baglanti.bagliMi();
-        String ip = baglanti.hedefIp();
-        durumNokta.setBackgroundColor(bagli ? 0xFF34C77B : 0xFFE5534B);
-        if (bagli) {
+        boolean wifi = baglanti.bagliMi();
+        boolean blue = bt != null && bt.bagliMi();
+        durumNokta.setBackgroundColor(wifi || blue ? 0xFF34C77B : 0xFFE5534B);
+        StringBuilder y = new StringBuilder();
+        if (blue) y.append("BT ✓ ").append(bt.bagliAd());
+        else if (bt != null && bt.hazirMi()) y.append("BT –");
+        if (y.length() > 0) y.append("   ");
+        if (wifi) {
             String ad = ayar.getString("ad", "");
-            durumYazi.setText("Bağlı: " + (ad.isEmpty() ? ip : ad));
-        } else if (ip != null) {
-            durumYazi.setText("Bekleniyor: " + ip);
-        } else {
-            durumYazi.setText("Bağlı değil");
+            y.append("Wi-Fi ✓ ").append(ad.isEmpty() ? baglanti.hedefIp() : ad);
+        } else if (baglanti.hedefIp() != null) {
+            y.append("Wi-Fi –");
         }
+        durumYazi.setText(y.length() == 0 ? "Bağlı değil" : y.toString());
         ana.postDelayed(this::durumGuncelle, 1000);
+    }
+
+    /** Bluetooth bağlıysa onu, değilse Wi-Fi'ı kullanır. */
+    private void gonder(String m) {
+        if (bt != null && bt.bagliMi()) bt.gonder(m);
+        else baglanti.gonder(m);
+    }
+
+    private static final int IZIN_KODU = 7;
+
+    private void btBaslat() {
+        if (!BtHid.destekliMi()) return;
+        if (Build.VERSION.SDK_INT >= 31) {
+            String[] izinler = {"android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"};
+            for (String iz : izinler) {
+                if (checkSelfPermission(iz) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(izinler, IZIN_KODU);
+                    return;
+                }
+            }
+        }
+        if (bt == null) bt = new BtHid(this, () -> { });
+        bt.baslat(ayar.getString("bt", null));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int kod, String[] izinler, int[] sonuc) {
+        super.onRequestPermissionsResult(kod, izinler, sonuc);
+        if (kod != IZIN_KODU) return;
+        boolean tamam = sonuc.length > 0;
+        for (int r : sonuc) if (r != PackageManager.PERMISSION_GRANTED) tamam = false;
+        if (tamam) btBaslat();
+        else Toast.makeText(this, "Bluetooth izni verilmedi, sadece Wi-Fi çalışacak", Toast.LENGTH_LONG).show();
+    }
+
+    private void yolSec() {
+        new AlertDialog.Builder(this)
+                .setTitle("Nasıl bağlanılsın?")
+                .setItems(new String[]{"Wi-Fi ile (TelFare-PC programı gerekir)",
+                        "Bluetooth ile (program gerekmez)"}, (d, i) -> {
+                    if (i == 0) baglanDiyalogu();
+                    else btDiyalogu();
+                })
+                .show();
+    }
+
+    private void btDiyalogu() {
+        if (!BtHid.destekliMi()) {
+            new AlertDialog.Builder(this).setTitle("Bluetooth")
+                    .setMessage("Bluetooth fare için Android 9 veya üstü gerekir. Wi-Fi ile bağlanabilirsiniz.")
+                    .setPositiveButton("Tamam", null).show();
+            return;
+        }
+        if (bt == null) {
+            btBaslat();
+            Toast.makeText(this, "Bluetooth iznini verip tekrar deneyin", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
+        if (ad == null) return;
+        if (!ad.isEnabled()) {
+            startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+            return;
+        }
+        final List<BluetoothDevice> cihazlar = new ArrayList<>();
+        final List<String> adlar = new ArrayList<>();
+        try {
+            for (BluetoothDevice c : ad.getBondedDevices()) {
+                cihazlar.add(c);
+                String n = c.getName();
+                adlar.add(n == null ? c.getAddress() : n);
+            }
+        } catch (Exception ignored) {
+        }
+        String mesaj = "İlk kez: \"Görünür yap\"a basın, sonra laptopta Ayarlar → Bluetooth → Cihaz ekle → bu telefonu seçin.\n\nEşleşmiş cihazlardan laptopunuzu seçin:";
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Bluetooth fare");
+        TextView bilgi = new TextView(this);
+        int p = (int) (20 * getResources().getDisplayMetrics().density);
+        bilgi.setPadding(p, p / 2, p, p / 2);
+        bilgi.setText(mesaj);
+        b.setCustomTitle(null);
+        LinearLayout kutu = new LinearLayout(this);
+        kutu.setOrientation(LinearLayout.VERTICAL);
+        kutu.addView(bilgi);
+        ListView liste = new ListView(this);
+        liste.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, adlar));
+        kutu.addView(liste, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                (int) (220 * getResources().getDisplayMetrics().density)));
+        b.setView(kutu);
+        b.setNeutralButton("Görünür yap", (d, w) -> {
+            Intent i = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
+            i.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 180);
+            startActivity(i);
+        });
+        b.setNegativeButton("Kapat", null);
+        final AlertDialog d = b.show();
+        liste.setOnItemClickListener((par, v, konum, id) -> {
+            BluetoothDevice c = cihazlar.get(konum);
+            ayar.edit().putString("bt", c.getAddress()).apply();
+            bt.baglan(c.getAddress());
+            Toast.makeText(this, "Bağlanılıyor: " + adlar.get(konum), Toast.LENGTH_SHORT).show();
+            d.dismiss();
+        });
     }
 
     private void baglanDiyalogu() {
