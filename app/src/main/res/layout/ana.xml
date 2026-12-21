@@ -11,23 +11,40 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <View
-            android:id="@+id/durumNokta"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:background="@color/kirmizi" />
+        <FrameLayout
+            android:id="@+id/durumAlan"
+            android:layout_width="26dp"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:id="@+id/durumNokta"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center_vertical"
+                android:background="@color/kirmizi" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/durumYazi"
             android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text="Bağlı değil"
-            android:textColor="@color/yazi"
+            android:text="🔊"
             android:textSize="14sp" />
+
+        <uz.fastbest.telfare.SesCubugu
+            android:id="@+id/sesCubugu"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1" />
 
         <Button
             android:id="@+id/btnBaglan"

@@ -94,6 +94,12 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.btnBaglan).setOnClickListener(v -> yolSec());
         findViewById(R.id.btnAyar).setOnClickListener(v -> ayarDiyalogu());
+        ((SesCubugu) findViewById(R.id.sesCubugu)).setOlay(yon -> {
+            gonder(yon > 0 ? "K volup" : "K voldown");
+            titret();
+        });
+        findViewById(R.id.durumAlan).setOnClickListener(v ->
+                Toast.makeText(this, durumYazi.getText(), Toast.LENGTH_SHORT).show());
 
         altSiraKur();
         klavyeKur();
