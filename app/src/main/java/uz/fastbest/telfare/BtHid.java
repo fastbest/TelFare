@@ -118,7 +118,11 @@ public class BtHid {
                 if (bitti) return;
                 // laptop uyanınca/açılınca kendiliğinden yeniden bağlan
                 if (hid != null && !kayitli && !kayitIstendi) kaydol();
-                else if (kayitli && bagliCihaz == null && hedefAdres != null) baglan(hedefAdres);
+                else if (kayitli && bagliCihaz == null) {
+                    // kendiliğinden yeniden bağlanma: sadece daha önce bağlanmış laptopa
+                    String host = ctx.getSharedPreferences("telfare", Context.MODE_PRIVATE).getString("btHost", null);
+                    if (host != null) baglan(host);
+                }
                 ana.postDelayed(this, 6000);
             }
         }, 6000);
@@ -137,7 +141,8 @@ public class BtHid {
                             kayitli = kayit;
                             if (kayit) hata = null;
                             else kayitIstendi = false;
-                            if (kayit && hedefAdres != null && bagliCihaz == null) baglan(hedefAdres);
+                            String host = ctx.getSharedPreferences("telfare", Context.MODE_PRIVATE).getString("btHost", null);
+                            if (kayit && host != null && bagliCihaz == null) baglan(host);
                             bildir();
                         }
 
@@ -146,8 +151,9 @@ public class BtHid {
                             if (st == BluetoothProfile.STATE_CONNECTED) {
                                 bagliCihaz = cihaz;
                                 hedefAdres = cihaz.getAddress();
+                                // sadece gerçekten fare olarak bağlanan cihaz hatırlanır
                                 ctx.getSharedPreferences("telfare", Context.MODE_PRIVATE).edit()
-                                        .putString("bt", hedefAdres).apply();
+                                        .putString("btHost", hedefAdres).apply();
                             } else if (st == BluetoothProfile.STATE_DISCONNECTED) {
                                 if (bagliCihaz != null && bagliCihaz.equals(cihaz)) bagliCihaz = null;
                             }

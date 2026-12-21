@@ -250,10 +250,61 @@ def _dosya_sunucusu():
         threading.Thread(target=_dosya_al, args=(b, a), daemon=True).start()
 
 
+# ---------- Yumuşak imleç ----------
+# Wi-Fi paketleri bazen toplu gelir; imleç zıplamasın diye hareketi birkaç ms'ye yayarız.
+_hareket = [0.0, 0.0]
+_hareket_kilit = threading.Lock()
+_hareket_olay = threading.Event()
+
+
+def _hareket_isci():
+    winmm = ctypes.WinDLL("winmm")
+    winmm.timeBeginPeriod(1)  # 1 ms zamanlayıcı
+    kalan_x = kalan_y = 0.0
+    while True:
+        _hareket_olay.wait()
+        with _hareket_kilit:
+            px, py = _hareket
+            if abs(px) < 1 and abs(py) < 1:
+                _hareket[0] = _hareket[1] = 0.0
+                _hareket_olay.clear()
+                kalan_x += px
+                kalan_y += py
+                ix, iy = int(round(kalan_x)), int(round(kalan_y))
+                kalan_x -= ix
+                kalan_y -= iy
+                if ix or iy:
+                    gonder(fare(M_HAREKET, ix, iy))
+                continue
+            # bekleyenin bir kısmını şimdi uygula (yaklaşık 15-20 ms'de tamamı)
+            ax, ay = px * 0.35, py * 0.35
+            if abs(ax) < 1 and abs(px) >= 1:
+                ax = 1 if px > 0 else -1
+            if abs(ay) < 1 and abs(py) >= 1:
+                ay = 1 if py > 0 else -1
+            _hareket[0] -= ax
+            _hareket[1] -= ay
+        kalan_x += ax
+        kalan_y += ay
+        ix, iy = int(kalan_x), int(kalan_y)
+        kalan_x -= ix
+        kalan_y -= iy
+        if ix or iy:
+            gonder(fare(M_HAREKET, ix, iy))
+        time.sleep(0.004)
+
+
+def hareket_ekle(dx, dy):
+    with _hareket_kilit:
+        _hareket[0] += dx
+        _hareket[1] += dy
+        _hareket_olay.set()
+
+
 def isle(m):
     if m.startswith("M "):
         _, dx, dy = m.split()
-        gonder(fare(M_HAREKET, int(dx), int(dy)))
+        hareket_ekle(int(dx), int(dy))
     elif m.startswith("W "):
         gonder(fare(M_TEKERLEK, veri=int(m[2:]) * 120))
     elif m[:2] in ("C ", "D ", "U "):
@@ -357,6 +408,9 @@ if (-not $bt) { 'yok' } elseif ($bt.State -eq 'On') { 'zaten' } else {
 """
 
 
+BT_DURUM = {"yazi": "Bluetooth: kontrol ediliyor…"}
+
+
 def bluetooth_ac():
     """Laptopun Bluetooth'u kapalıysa açar (Windows 10/11)."""
     for deneme in range(6):  # açılışta Bluetooth sürücüsü geç hazır olabilir
@@ -365,8 +419,20 @@ def bluetooth_ac():
         except Exception as e:
             sonuc = "hata: %s" % e
         log("Bluetooth:", sonuc or "?")
-        if sonuc.startswith("zaten") or sonuc.startswith("acildi:Allowed"):
+        son = (sonuc or "").strip().splitlines()[-1:] or [""]
+        son = son[0]
+        if son.startswith("zaten"):
+            BT_DURUM["yazi"] = "Bluetooth: açık ✓"
             return
+        if son.startswith("acildi:Allowed"):
+            BT_DURUM["yazi"] = "Bluetooth: açıldı ✓"
+            return
+        if son.startswith("yok"):
+            BT_DURUM["yazi"] = "Bluetooth: bulunamadı (laptopta yok ya da kapalı/sürücü yok)"
+        elif son.startswith("acildi:"):
+            BT_DURUM["yazi"] = "Bluetooth: Windows izin vermedi (%s)" % son[7:]
+        else:
+            BT_DURUM["yazi"] = "Bluetooth: açılamadı (günlüğe bakın)"
         time.sleep(10)
 
 
@@ -455,6 +521,7 @@ def main():
     threading.Thread(target=_parlaklik_isci, daemon=True).start()
     threading.Thread(target=_dosya_sunucusu, daemon=True).start()
     threading.Thread(target=bluetooth_ac, daemon=True).start()
+    threading.Thread(target=_hareket_isci, daemon=True).start()
 
     import pystray
     from pystray import Menu, MenuItem as Oge
@@ -470,6 +537,11 @@ def main():
     def klasor_ac(_simge, _oge):
         os.startfile(_indirilenler())
 
+    def gunluk_ac(_simge, _oge):
+        yol = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "TelFare", "gunluk.txt")
+        if os.path.exists(yol):
+            os.startfile(yol)
+
     def oto_degistir(_simge, _oge):
         otomatik_baslat(not _otomatik_acik_mi())
 
@@ -479,8 +551,10 @@ def main():
     simge = pystray.Icon("TelFare-PC", _simge_resmi(), "TelFare-PC (%s)" % ad, Menu(
         Oge(telefon_yazi, None, enabled=False),
         Oge(ip_yazi, None, enabled=False),
+        Oge(lambda _: BT_DURUM["yazi"], None, enabled=False),
         Menu.SEPARATOR,
         Oge("Gelen dosyalar klasörünü aç", klasor_ac, default=True),
+        Oge("Günlüğü aç (sorun olursa)", gunluk_ac),
         Oge("Windows ile birlikte başlasın", oto_degistir, checked=lambda _: _otomatik_acik_mi()),
         Menu.SEPARATOR,
         Oge("Çıkış (TelFare'ı kapat)", cikis),

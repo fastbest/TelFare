@@ -72,7 +72,12 @@ public class MainActivity extends Activity {
         pad.setOlay(new TouchpadView.Olay() {
             @Override
             public void hareket(int dx, int dy) {
-                gonder("M " + dx + " " + dy);
+                bekleyenX += dx;
+                bekleyenY += dy;
+                if (!hareketPlanli) {
+                    hareketPlanli = true;
+                    ana.postDelayed(hareketGonder, 8);
+                }
             }
 
             @Override
@@ -127,7 +132,7 @@ public class MainActivity extends Activity {
 
         String sonIp = ayar.getString("ip", null);
         if (sonIp != null) baglanti.hedefAyarla(sonIp);
-        else if (ayar.getString("bt", null) == null) ana.postDelayed(this::yolSec, 400);
+        else if (ayar.getString("btHost", null) == null) ana.postDelayed(this::yolSec, 400);
 
         durumGuncelle();
         paylasimiAl(getIntent());
@@ -378,6 +383,43 @@ public class MainActivity extends Activity {
     }
 
     private int aramaSayaci = 0;
+    private int bekleyenX, bekleyenY;
+    private boolean hareketPlanli = false;
+    private final Runnable hareketGonder = () -> {
+        hareketPlanli = false;
+        if (bekleyenX != 0 || bekleyenY != 0) {
+            gonder("M " + bekleyenX + " " + bekleyenY);
+            bekleyenX = bekleyenY = 0;
+        }
+    };
+    private android.net.wifi.WifiManager.WifiLock wifiKilit;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Wi-Fi güç tasarrufu hareketleri toplu (zıplayarak) gönderir; açıkken kapat
+        try {
+            if (wifiKilit == null) {
+                android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
+                        getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                int mod = Build.VERSION.SDK_INT >= 29 ? android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                        : android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                wifiKilit = wm.createWifiLock(mod, "telfare");
+                wifiKilit.setReferenceCounted(false);
+            }
+            wifiKilit.acquire();
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        try {
+            if (wifiKilit != null) wifiKilit.release();
+        } catch (Exception ignored) {
+        }
+        super.onPause();
+    }
 
     /** Kayıtlı laptop ağda yeni bir IP ile bulunursa ona kendiliğinden geçer. */
     private void otoDinleyici() {
@@ -412,7 +454,7 @@ public class MainActivity extends Activity {
         }
         if (bt == null) bt = new BtHid(this, () -> { });
         btKendiligindenAc();
-        bt.baslat(ayar.getString("bt", null));
+        bt.baslat(ayar.getString("btHost", null));
     }
 
     @Override
@@ -438,7 +480,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onReceive(Context c, Intent i) {
                     int st = i.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1);
-                    if (st == BluetoothAdapter.STATE_ON && bt != null) bt.baslat(ayar.getString("bt", null));
+                    if (st == BluetoothAdapter.STATE_ON && bt != null) bt.baslat(ayar.getString("btHost", null));
                 }
             };
             registerReceiver(btAlici, new android.content.IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
@@ -502,18 +544,23 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        bt.baslat(ayar.getString("bt", null));
+        bt.baslat(ayar.getString("btHost", null));
         final List<BluetoothDevice> cihazlar = new ArrayList<>();
         final List<String> adlar = new ArrayList<>();
         try {
             for (BluetoothDevice c : ad.getBondedDevices()) {
+                android.bluetooth.BluetoothClass sinif = c.getBluetoothClass();
+                // kulaklık, saat vb. gösterme; sadece bilgisayarlar
+                if (sinif != null && sinif.getMajorDeviceClass()
+                        != android.bluetooth.BluetoothClass.Device.Major.COMPUTER) continue;
                 cihazlar.add(c);
                 String n = c.getName();
                 adlar.add(n == null ? c.getAddress() : n);
             }
         } catch (Exception ignored) {
         }
-        String mesaj = "Durum: " + bt.durumAciklama() + "\n\nİlk kez: \"Görünür yap\"a basın, sonra laptopta Ayarlar → Bluetooth → Cihaz ekle → bu telefonu seçin.\n\nEşleşmiş cihazlardan laptopunuzu seçin:";
+        String mesaj = "Durum: " + bt.durumAciklama() + (cihazlar.isEmpty()
+                ? "\n\nEşleşmiş bilgisayar yok." : "") + "\n\nİlk kez: \"Görünür yap\"a basın, sonra laptopta Ayarlar → Bluetooth → Cihaz ekle → bu telefonu seçin.\n\nEşleşmiş cihazlardan laptopunuzu seçin:";
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Bluetooth fare");
         TextView bilgi = new TextView(this);
         int p = (int) (20 * getResources().getDisplayMetrics().density);
@@ -537,7 +584,6 @@ public class MainActivity extends Activity {
         final AlertDialog d = b.show();
         liste.setOnItemClickListener((par, v, konum, id) -> {
             BluetoothDevice c = cihazlar.get(konum);
-            ayar.edit().putString("bt", c.getAddress()).apply();
             bt.baglan(c.getAddress());
             Toast.makeText(this, "Bağlanılıyor: " + adlar.get(konum), Toast.LENGTH_SHORT).show();
             d.dismiss();
