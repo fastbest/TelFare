@@ -26,7 +26,7 @@ public class TouchpadView extends View {
     private float baslaX, baslaY;
     private long baslaZaman;
     private int enCokParmak;
-    private boolean hareketEtti;
+    private boolean hareketEtti, oynadi;
     private final Paint yazi = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public TouchpadView(Context c, AttributeSet a) {
@@ -75,6 +75,7 @@ public class TouchpadView extends View {
                 baslaZaman = e.getEventTime();
                 enCokParmak = 1;
                 hareketEtti = false;
+                oynadi = false;
                 kalanX = kalanY = kaydirmaBirikim = 0;
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
@@ -105,6 +106,11 @@ public class TouchpadView extends View {
                 sonX = x;
                 sonY = y;
                 if (Math.hypot(x - baslaX, y - baslaY) > 10 * yogunluk) hareketEtti = true;
+                // dokunurken titreme imleci oynatmasın (çift tık bozulmasın)
+                if (!oynadi) {
+                    if (Math.hypot(x - baslaX, y - baslaY) < 6 * yogunluk) break;
+                    oynadi = true;
+                }
                 if (e.getPointerCount() >= 2) {
                     kaydirmaBirikim += dy;
                     float adimBoy = 18 * yogunluk;
