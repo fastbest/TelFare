@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     private final Handler ana = new Handler(Looper.getMainLooper());
     private SharedPreferences ayar;
     private TouchpadView pad;
-    private View durumNokta;
+    private Button btnAyar;
     private TextView durumYazi;
     private LinearLayout klavyePanel;
     private EditText yazi;
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         ayar = getSharedPreferences("telfare", MODE_PRIVATE);
 
         pad = findViewById(R.id.pad);
-        durumNokta = findViewById(R.id.durumNokta);
+        btnAyar = findViewById(R.id.btnAyar);
         durumYazi = findViewById(R.id.durumYazi);
         klavyePanel = findViewById(R.id.klavyePanel);
         yazi = findViewById(R.id.yazi);
@@ -85,6 +85,22 @@ public class MainActivity extends Activity {
             public void tekerlek(int adim) {
                 kaydir(adim);
             }
+
+            @Override
+            public void tusBas(int tus) {
+                gonder("D " + tus);
+                titret();
+            }
+
+            @Override
+            public void tusBirak(int tus) {
+                gonder("U " + tus);
+            }
+
+            @Override
+            public void yakinlastir(int adim) {
+                gonder("Z " + adim);
+            }
         });
         ((KaydirmaView) findViewById(R.id.kaydir)).setOlay(this::kaydir);
 
@@ -92,14 +108,19 @@ public class MainActivity extends Activity {
         basiliTut(findViewById(R.id.btnSag), 2);
         basiliTut(findViewById(R.id.btnOrta), 3);
 
-        findViewById(R.id.btnBaglan).setOnClickListener(v -> yolSec());
-        findViewById(R.id.btnAyar).setOnClickListener(v -> ayarDiyalogu());
+        btnAyar.setOnClickListener(v -> ayarDiyalogu());
         ((SesCubugu) findViewById(R.id.sesCubugu)).setOlay(yon -> {
             gonder(yon > 0 ? "K volup" : "K voldown");
             titret();
         });
-        findViewById(R.id.durumAlan).setOnClickListener(v ->
-                Toast.makeText(this, durumYazi.getText(), Toast.LENGTH_SHORT).show());
+        ((SesCubugu) findViewById(R.id.parlakCubugu)).setOlay(yon -> {
+            if (!baglanti.bagliMi()) {
+                wifiGerekli("Parlaklık");
+                return;
+            }
+            baglanti.gonder("B " + yon);
+            titret();
+        });
 
         altSiraKur();
         klavyeKur();
@@ -109,6 +130,78 @@ public class MainActivity extends Activity {
         else if (ayar.getString("bt", null) == null) ana.postDelayed(this::yolSec, 400);
 
         durumGuncelle();
+        paylasimiAl(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        paylasimiAl(i);
+    }
+
+    private long sonUyari = 0;
+
+    private void wifiGerekli(String ne) {
+        long simdi = android.os.SystemClock.elapsedRealtime();
+        if (simdi - sonUyari < 3000) return;
+        sonUyari = simdi;
+        Toast.makeText(this, ne + " için Wi-Fi bağlantısı ve TelFare-PC gerekir", Toast.LENGTH_SHORT).show();
+    }
+
+    private static final int DOSYA_SEC = 21;
+
+    private void dosyaSec() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.setType("*/*");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        startActivityForResult(Intent.createChooser(i, "Laptopa gönderilecek dosya"), DOSYA_SEC);
+    }
+
+    @Override
+    protected void onActivityResult(int kod, int sonuc, Intent veri) {
+        super.onActivityResult(kod, sonuc, veri);
+        if (kod != DOSYA_SEC || sonuc != RESULT_OK || veri == null) return;
+        List<android.net.Uri> liste = new ArrayList<>();
+        if (veri.getClipData() != null) {
+            for (int i = 0; i < veri.getClipData().getItemCount(); i++)
+                liste.add(veri.getClipData().getItemAt(i).getUri());
+        } else if (veri.getData() != null) {
+            liste.add(veri.getData());
+        }
+        dosyalariGonder(liste, 0);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void paylasimiAl(Intent i) {
+        if (i == null) return;
+        List<android.net.Uri> liste = new ArrayList<>();
+        if (Intent.ACTION_SEND.equals(i.getAction())) {
+            android.net.Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u != null) liste.add(u);
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) {
+            ArrayList<android.net.Uri> us = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (us != null) liste.addAll(us);
+        }
+        i.setAction(null);
+        if (!liste.isEmpty()) dosyalariGonder(liste, 0);
+    }
+
+    /** Wi-Fi henüz bağlanmadıysa (uygulama yeni açıldı) birkaç saniye bekler. */
+    private void dosyalariGonder(final List<android.net.Uri> liste, final int deneme) {
+        if (liste.isEmpty()) return;
+        if (!baglanti.bagliMi() || baglanti.hedefIp() == null) {
+            if (deneme < 8) {
+                if (deneme == 0) Toast.makeText(this, "Laptop bekleniyor…", Toast.LENGTH_SHORT).show();
+                ana.postDelayed(() -> dosyalariGonder(liste, deneme + 1), 1000);
+            } else {
+                sonUyari = 0;
+                wifiGerekli("Dosya göndermek");
+            }
+            return;
+        }
+        DosyaGonder.gonder(this, baglanti.hedefIp(), liste,
+                yazi -> Toast.makeText(this, yazi, Toast.LENGTH_SHORT).show());
     }
 
     @Override
@@ -178,6 +271,7 @@ public class MainActivity extends Activity {
     private void altSiraKur() {
         LinearLayout sira = findViewById(R.id.altSira);
         sirayaEkle(sira, kucukTus("⌨", v -> klavyeAcKapa()), true);
+        sirayaEkle(sira, kucukTus("📁", v -> dosyaSec()), false);
         sirayaEkle(sira, kucukTus("🔇", v -> gonder("K mute")), false);
         sirayaEkle(sira, kucukTus("🔉", v -> gonder("K voldown")), false);
         sirayaEkle(sira, kucukTus("🔊", v -> gonder("K volup")), false);
@@ -259,7 +353,8 @@ public class MainActivity extends Activity {
     private void durumGuncelle() {
         boolean wifi = baglanti.bagliMi();
         boolean blue = bt != null && bt.bagliMi();
-        durumNokta.setBackgroundColor(wifi || blue ? 0xFF34C77B : 0xFFE5534B);
+        btnAyar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                wifi || blue ? 0xFF2E9E62 : 0xFFC94A43));
         StringBuilder y = new StringBuilder();
         if (blue) y.append("BT ✓ ").append(bt.bagliAd());
         else if (bt != null && bt.hazirMi()) y.append("BT –");
@@ -515,8 +610,9 @@ public class MainActivity extends Activity {
         kutu.addView(ters);
 
         new AlertDialog.Builder(this)
-                .setTitle("Ayarlar")
+                .setTitle(durumYazi.getText())
                 .setView(kutu)
+                .setNeutralButton("Bağlan", (d, w) -> yolSec())
                 .setPositiveButton("Tamam", null)
                 .show();
     }

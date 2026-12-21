@@ -25,9 +25,13 @@ Not: Bluetooth'ta klavye İngilizce harflerle yazar; Türkçe/Kiril harfler içi
 - Dokun: sol tık · iki parmakla dokun: sağ tık
 - İki parmak kaydır veya sağ şerit: sayfa kaydırma
 - Sol tuşa basılı tutup padde kaydır: sürükle-bırak
-- Alt sıra: klavye, ses kapat/azalt/artır, önceki/oynat/sonraki
+- Çift dokun + tut-kaydır: sürükle-bırak
+- İki parmak aç/kapa: yakınlaştır (Ctrl + tekerlek)
+- Üstte: ⚙ (yeşil = bağlı, kırmızı = değil; içinde Bağlan), 🔊 ses ve ☀ parlaklık çubukları
+- Alt sıra: klavye, 📁 dosya gönder, ses kapat/azalt/artır, önceki/oynat/sonraki
+- Galeri vb.'den "Paylaş → TelFare" ile de dosya gönderilir; laptopta İndirilenler/TelFare klasörüne düşer
 
 ## Protokol (UDP 50505)
-`M dx dy` hareket · `C/D/U n` tık/bas/bırak (1 sol, 2 sağ, 3 orta) · `W n` tekerlek · `T metin` yazı · `K ad` tuş · `P` ping · `TELFARE?` arama
+`M dx dy` hareket · `C/D/U n` tık/bas/bırak (1 sol, 2 sağ, 3 orta) · `W n` tekerlek · `T metin` yazı · `Z n` yakınlaştır · `B n` parlaklık (±5%) · dosya: TCP 50506 · `K ad` tuş · `P` ping · `TELFARE?` arama
 
 Lisans: MIT

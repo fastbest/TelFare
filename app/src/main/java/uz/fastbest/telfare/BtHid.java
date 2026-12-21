@@ -235,6 +235,11 @@ public class BtHid {
             } else if (m.startsWith("U ")) {
                 tuslar &= ~bit(Integer.parseInt(m.substring(2).trim()));
                 fare(0, 0, 0);
+            } else if (m.startsWith("Z ")) {
+                // yakınlaştır: Ctrl basılıyken tekerlek
+                rapor(2, new byte[]{0x01, 0, 0, 0, 0, 0, 0, 0});
+                fare(0, 0, Integer.parseInt(m.substring(2).trim()));
+                rapor(2, new byte[8]);
             } else if (m.startsWith("T ")) {
                 String t = m.substring(2);
                 for (int i = 0; i < t.length(); i++) {

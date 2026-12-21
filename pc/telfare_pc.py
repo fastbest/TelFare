@@ -3,6 +3,9 @@ Windows'ta uygular. Ek kütüphane gerekmez (sadece Python + ctypes)."""
 
 import ctypes
 import socket
+import subprocess
+import threading
+import time
 import os
 import sys
 import winreg
@@ -87,6 +90,146 @@ def yazi_yaz(metin):
             gonder(klavye(0, birim, K_UNICODE), klavye(0, birim, K_UNICODE | K_BIRAK))
 
 
+# ---------- Parlaklık (laptop ekranı, WMI) ----------
+_parlak_bekleyen = 0
+_parlak_kilit = threading.Lock()
+_parlak_olay = threading.Event()
+
+
+def _ps(komut):
+    return subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", komut],
+        capture_output=True, text=True, timeout=15,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+
+
+def _parlaklik_oku():
+    try:
+        return int(_ps("(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness"
+                       " | Select-Object -First 1).CurrentBrightness"))
+    except Exception:
+        return None
+
+
+def _parlaklik_isci():
+    global _parlak_bekleyen
+    deger, okuma_zamani = None, 0
+    while True:
+        _parlak_olay.wait()
+        time.sleep(0.25)  # art arda gelen adımları topla
+        with _parlak_kilit:
+            adim, _parlak_bekleyen = _parlak_bekleyen, 0
+            _parlak_olay.clear()
+        if adim == 0:
+            continue
+        if deger is None or time.time() - okuma_zamani > 15:
+            deger = _parlaklik_oku()
+            okuma_zamani = time.time()
+            if deger is None:
+                print("Parlaklık ayarlanamadı (harici monitörde çalışmaz).")
+                continue
+        deger = max(0, min(100, deger + adim * 5))
+        okuma_zamani = time.time()
+        try:
+            _ps("Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods"
+                " | Invoke-CimMethod -MethodName WmiSetBrightness"
+                " -Arguments @{Timeout=0;Brightness=%d} | Out-Null" % deger)
+        except Exception as e:
+            print("Parlaklık hatası:", e)
+
+
+def parlaklik(adim):
+    global _parlak_bekleyen
+    with _parlak_kilit:
+        _parlak_bekleyen += adim
+        _parlak_olay.set()
+
+
+# ---------- Dosya alma (TCP 50506) ----------
+DOSYA_PORT = 50506
+
+
+def _indirilenler():
+    yol = os.path.join(os.path.expanduser("~"), "Downloads", "TelFare")
+    os.makedirs(yol, exist_ok=True)
+    return yol
+
+
+def _guvenli_ad(ad):
+    ad = os.path.basename(ad.replace("\\", "/")).strip() or "dosya"
+    for k in '<>:"/\\|?*':
+        ad = ad.replace(k, "_")
+    return ad[:150]
+
+
+def _bos_yol(klasor, ad):
+    yol = os.path.join(klasor, ad)
+    kok, uzanti = os.path.splitext(ad)
+    i = 1
+    while os.path.exists(yol):
+        yol = os.path.join(klasor, "%s (%d)%s" % (kok, i, uzanti))
+        i += 1
+    return yol
+
+
+def _satir_oku(baglanti):
+    veri = b""
+    while not veri.endswith(b"\n"):
+        parca = baglanti.recv(1)
+        if not parca:
+            raise ConnectionError("bağlantı koptu")
+        veri += parca
+        if len(veri) > 1024:
+            raise ValueError("başlık çok uzun")
+    return veri[:-1].decode("utf-8", "replace")
+
+
+def _dosya_al(baglanti, adres):
+    yol = None
+    try:
+        baglanti.settimeout(30)
+        if _satir_oku(baglanti) != "TELFARE-DOSYA":
+            return
+        ad = _guvenli_ad(_satir_oku(baglanti))
+        boy = int(_satir_oku(baglanti))
+        yol = _bos_yol(_indirilenler(), ad)
+        alinan = 0
+        with open(yol, "wb") as f:
+            while True:
+                parca = baglanti.recv(65536)
+                if not parca:
+                    break
+                f.write(parca)
+                alinan += len(parca)
+        if boy >= 0 and alinan != boy:
+            raise ValueError("eksik geldi (%d/%d bayt)" % (alinan, boy))
+        baglanti.sendall(b"OK\n")
+        print("Dosya alındı:", yol)
+    except Exception as e:
+        print("Dosya alınamadı:", e)
+        if yol and os.path.exists(yol):
+            try:
+                os.remove(yol)
+            except OSError:
+                pass
+    finally:
+        baglanti.close()
+
+
+def _dosya_sunucusu():
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        s.bind(("0.0.0.0", DOSYA_PORT))
+    except OSError:
+        print("Dosya portu %d kullanımda, dosya alma kapalı." % DOSYA_PORT)
+        return
+    s.listen(5)
+    while True:
+        b, a = s.accept()
+        threading.Thread(target=_dosya_al, args=(b, a), daemon=True).start()
+
+
 def isle(m):
     if m.startswith("M "):
         _, dx, dy = m.split()
@@ -104,6 +247,11 @@ def isle(m):
             gonder(fare(bas))
         else:
             gonder(fare(birak))
+    elif m.startswith("Z "):
+        ctrl = 0x11
+        gonder(klavye(ctrl), fare(M_TEKERLEK, veri=int(m[2:]) * 120), klavye(ctrl, 0, K_BIRAK))
+    elif m.startswith("B "):
+        parlaklik(int(m[2:]))
     elif m.startswith("T "):
         yazi_yaz(m[2:])
     elif m.startswith("K "):
@@ -190,6 +338,10 @@ def main():
         print("(Kapatmak için: Görev Yöneticisi > Başlangıç > TelFare-PC > Devre dışı)")
     print("\nWindows izin sorarsa 'Erişime izin ver' deyin.")
     print("Kapatmak için bu pencereyi kapatın.\n")
+
+    threading.Thread(target=_parlaklik_isci, daemon=True).start()
+    threading.Thread(target=_dosya_sunucusu, daemon=True).start()
+    print("Telefondan gelen dosyalar:", _indirilenler(), "\n")
 
     bagli = None
     while True:
