@@ -13,6 +13,26 @@ from ctypes import wintypes
 
 PORT = 50505
 
+_son_mesajlar = []
+
+
+def log(*parcalar):
+    """Pencere olmadığı için mesajlar günlük dosyasına ve menüdeki durum satırına gider."""
+    yazi = " ".join(str(p) for p in parcalar)
+    _son_mesajlar.append(yazi)
+    del _son_mesajlar[:-20]
+    try:
+        klasor = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "TelFare")
+        os.makedirs(klasor, exist_ok=True)
+        with open(os.path.join(klasor, "gunluk.txt"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + yazi + "\n")
+    except OSError:
+        pass
+
+
+def mesaj_kutusu(yazi, baslik="TelFare-PC"):
+    ctypes.windll.user32.MessageBoxW(None, yazi, baslik, 0x40)
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 ULONG_PTR = wintypes.WPARAM
 
@@ -126,7 +146,7 @@ def _parlaklik_isci():
             deger = _parlaklik_oku()
             okuma_zamani = time.time()
             if deger is None:
-                print("Parlaklık ayarlanamadı (harici monitörde çalışmaz).")
+                log("Parlaklık ayarlanamadı (harici monitörde çalışmaz).")
                 continue
         deger = max(0, min(100, deger + adim * 5))
         okuma_zamani = time.time()
@@ -135,7 +155,7 @@ def _parlaklik_isci():
                 " | Invoke-CimMethod -MethodName WmiSetBrightness"
                 " -Arguments @{Timeout=0;Brightness=%d} | Out-Null" % deger)
         except Exception as e:
-            print("Parlaklık hatası:", e)
+            log("Parlaklık hatası:", e)
 
 
 def parlaklik(adim):
@@ -204,9 +224,9 @@ def _dosya_al(baglanti, adres):
         if boy >= 0 and alinan != boy:
             raise ValueError("eksik geldi (%d/%d bayt)" % (alinan, boy))
         baglanti.sendall(b"OK\n")
-        print("Dosya alındı:", yol)
+        log("Dosya alındı:", yol)
     except Exception as e:
-        print("Dosya alınamadı:", e)
+        log("Dosya alınamadı:", e)
         if yol and os.path.exists(yol):
             try:
                 os.remove(yol)
@@ -222,7 +242,7 @@ def _dosya_sunucusu():
     try:
         s.bind(("0.0.0.0", DOSYA_PORT))
     except OSError:
-        print("Dosya portu %d kullanımda, dosya alma kapalı." % DOSYA_PORT)
+        log("Dosya portu %d kullanımda, dosya alma kapalı." % DOSYA_PORT)
         return
     s.listen(5)
     while True:
@@ -323,67 +343,26 @@ def otomatik_baslat(ac):
         return False
 
 
-def _ip_izle(eski):
-    """Laptop sonradan bir ağa bağlanırsa yeni IP'yi gösterir."""
+durum = {"telefon": None, "telefon_zaman": 0.0, "ipler": []}
+
+
+def _ip_izle(simge):
+    eski = None
     while True:
-        time.sleep(5)
-        yeni = set(yerel_ipler())
+        yeni = yerel_ipler()
         if yeni != eski:
-            if yeni:
-                print("Ağa bağlandı. IP:", ", ".join(sorted(yeni)))
-            else:
-                print("Ağ bağlantısı koptu.")
+            durum["ipler"] = yeni
+            log("IP:", ", ".join(yeni) if yeni else "yok (ağa bağlı değil)")
+            if simge is not None:
+                try:
+                    simge.update_menu()
+                except Exception:
+                    pass
             eski = yeni
+        time.sleep(5)
 
 
-def main():
-    ctypes.windll.kernel32.SetConsoleTitleW("TelFare-PC")
-    hizli_duzenleme_kapat()
-    if "--otomatik-kapat" in sys.argv:
-        otomatik_baslat(False)
-        print("Otomatik başlatma kapatıldı. Program artık Windows ile açılmayacak.")
-        input("Kapatmak için Enter'a basın...")
-        return
-    # her açılışta yolu yenile (exe taşınırsa da çalışsın)
-    oto = otomatik_baslat(True)
-    if "--arka" in sys.argv:
-        pencere = ctypes.windll.kernel32.GetConsoleWindow()
-        if pencere:
-            ctypes.windll.user32.ShowWindow(pencere, 6)  # simge durumuna küçült
-    ad = socket.gethostname()
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.bind(("0.0.0.0", PORT))
-    except OSError:
-        print("Port %d kullanımda. TelFare-PC zaten açık olabilir." % PORT)
-        input("Kapatmak için Enter'a basın...")
-        sys.exit(1)
-
-    print("=" * 46)
-    print("  TelFare-PC çalışıyor  (bilgisayar: %s)" % ad)
-    print("=" * 46)
-    print("Telefonda TelFare'ı açıp 'Bağlan'a basın.")
-    print("Bulamazsa şu IP'yi elle yazın:")
-    ipler = yerel_ipler()
-    for ip in ipler:
-        print("   ", ip)
-    if not ipler:
-        print("    (yok) Laptop bir Wi-Fi'a bağlı değil!")
-        print("    Laptopu telefonla aynı Wi-Fi'a ya da telefonun")
-        print("    erişim noktasına (hotspot) bağlayın.")
-        print("    Bluetooth ile bağlanmak için ağ gerekmez.")
-    threading.Thread(target=_ip_izle, args=(set(ipler),), daemon=True).start()
-    if oto:
-        print("\nWindows her açıldığında TelFare-PC kendiliğinden başlayacak.")
-        print("(Kapatmak için: Görev Yöneticisi > Başlangıç > TelFare-PC > Devre dışı)")
-    print("\nWindows izin sorarsa 'Erişime izin ver' deyin.")
-    print("Kapatmak için bu pencereyi kapatın.\n")
-
-    threading.Thread(target=_parlaklik_isci, daemon=True).start()
-    threading.Thread(target=_dosya_sunucusu, daemon=True).start()
-    print("Telefondan gelen dosyalar:", _indirilenler(), "\n")
-
-    bagli = None
+def _udp_dongu(s, ad):
     while True:
         try:
             veri, adres = s.recvfrom(2048)
@@ -395,14 +374,111 @@ def main():
             continue
         if m == "P":
             s.sendto(b"O", adres)
-            if bagli != adres[0]:
-                bagli = adres[0]
-                print("Telefon bağlandı:", bagli)
+            if durum["telefon"] != adres[0]:
+                log("Telefon bağlandı:", adres[0])
+            durum["telefon"] = adres[0]
+            durum["telefon_zaman"] = time.time()
             continue
         try:
             isle(m)
         except Exception as e:  # tek hatalı komut programı durdurmasın
-            print("Hata:", e)
+            log("Hata:", e)
+
+
+def _simge_resmi():
+    from PIL import Image, ImageDraw
+    r = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(r)
+    d.rounded_rectangle((2, 2, 62, 62), radius=14, fill=(30, 111, 217, 255))
+    d.rounded_rectangle((20, 12, 44, 52), radius=12, fill=(255, 255, 255, 255))
+    d.line((32, 14, 32, 28), fill=(30, 111, 217, 255), width=2)
+    d.line((20, 28, 44, 28), fill=(30, 111, 217, 255), width=2)
+    return r
+
+
+def _otomatik_acik_mi():
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CALISTIR_ANAHTARI) as k:
+            winreg.QueryValueEx(k, DEGER_ADI)
+            return True
+    except OSError:
+        return False
+
+
+def main():
+    if "--otomatik-kapat" in sys.argv:
+        otomatik_baslat(False)
+        mesaj_kutusu("Otomatik başlatma kapatıldı. Program artık Windows ile açılmayacak.")
+        return
+
+    ad = socket.gethostname()
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.bind(("0.0.0.0", PORT))
+    except OSError:
+        mesaj_kutusu("TelFare-PC zaten çalışıyor.\n\nSaatin yanındaki mavi fare simgesine bakın "
+                     "(görünmüyorsa ^ okuna tıklayın).")
+        sys.exit(0)
+
+    # her açılışta yolu yenile (exe taşınırsa da çalışsın)
+    otomatik_baslat(True)
+    log("TelFare-PC başladı (bilgisayar: %s)" % ad)
+
+    threading.Thread(target=_udp_dongu, args=(s, ad), daemon=True).start()
+    threading.Thread(target=_parlaklik_isci, daemon=True).start()
+    threading.Thread(target=_dosya_sunucusu, daemon=True).start()
+
+    import pystray
+    from pystray import Menu, MenuItem as Oge
+
+    def telefon_yazi(_):
+        if durum["telefon"] and time.time() - durum["telefon_zaman"] < 6:
+            return "Telefon bağlı (Wi-Fi): " + durum["telefon"]
+        return "Telefon bağlı değil"
+
+    def ip_yazi(_):
+        return "IP: " + (", ".join(durum["ipler"]) if durum["ipler"] else "yok — laptop Wi-Fi'a bağlı değil")
+
+    def klasor_ac(_simge, _oge):
+        os.startfile(_indirilenler())
+
+    def oto_degistir(_simge, _oge):
+        otomatik_baslat(not _otomatik_acik_mi())
+
+    def cikis(simge, _oge):
+        simge.stop()
+
+    simge = pystray.Icon("TelFare-PC", _simge_resmi(), "TelFare-PC (%s)" % ad, Menu(
+        Oge(telefon_yazi, None, enabled=False),
+        Oge(ip_yazi, None, enabled=False),
+        Menu.SEPARATOR,
+        Oge("Gelen dosyalar klasörünü aç", klasor_ac, default=True),
+        Oge("Windows ile birlikte başlasın", oto_degistir, checked=lambda _: _otomatik_acik_mi()),
+        Menu.SEPARATOR,
+        Oge("Çıkış (TelFare'ı kapat)", cikis),
+    ))
+
+    def hazir(ic):
+        ic.visible = True
+        threading.Thread(target=_ip_izle, args=(ic,), daemon=True).start()
+        if "--arka" not in sys.argv:
+            try:
+                ic.notify("Arka planda çalışıyor. Menü için saatin yanındaki mavi fare simgesine "
+                          "sağ tıklayın.", "TelFare-PC")
+            except Exception:
+                pass
+
+    # telefon bağlanınca/kopunca menüyü tazele
+    def menu_tazele():
+        while True:
+            time.sleep(3)
+            try:
+                simge.update_menu()
+            except Exception:
+                pass
+    threading.Thread(target=menu_tazele, daemon=True).start()
+
+    simge.run(setup=hazir)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ Telefonu Wi-Fi üzerinden bilgisayar faresi ve klavyesi yapar.
 İndirme: [Releases → son](../../releases/tag/son)
 
 ## Kullanım
-1. Bilgisayarda `TelFare-PC.exe`'yi bir kere açın. Bundan sonra Windows her açıldığında kendiliğinden (küçültülmüş) başlar. Kapatmak için: Görev Yöneticisi → Başlangıç → TelFare-PC → Devre dışı. Windows izin sorarsa "Erişime izin ver" deyin.
+1. Bilgisayarda `TelFare-PC.exe`'yi bir kere açın. Pencere açılmaz; saatin yanında mavi fare simgesi olarak arka planda çalışır ve Windows ile birlikte kendiliğinden başlar. Simgeye sağ tık: durum, IP, gelen dosyalar, otomatik başlatma, Çıkış. Windows izin sorarsa "Erişime izin ver" deyin.
 2. Telefon ve bilgisayar aynı Wi-Fi'da olsun.
 3. Telefonda TelFare → **Bağlan** → listeden bilgisayarı seçin (bulamazsa PC penceresindeki IP'yi yazın).
 
