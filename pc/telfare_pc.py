@@ -270,11 +270,30 @@ def yerel_ipler():
     try:
         for bilgi in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             ip = bilgi[4][0]
-            if not ip.startswith("127."):
+            if not ip.startswith("127.") and not ip.startswith("169.254."):
+                ipler.add(ip)
+    except OSError:
+        pass
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if not ip.startswith("127.") and not ip.startswith("169.254."):
                 ipler.add(ip)
     except OSError:
         pass
     return sorted(ipler)
+
+
+def hizli_duzenleme_kapat():
+    """Pencereye tıklayınca Windows'un programı duraklatmasını (Select) engeller."""
+    try:
+        k = ctypes.windll.kernel32
+        giris = k.GetStdHandle(-10)
+        mod = wintypes.DWORD()
+        if k.GetConsoleMode(giris, ctypes.byref(mod)):
+            # ENABLE_QUICK_EDIT_MODE (0x40) kapat, ENABLE_EXTENDED_FLAGS (0x80) aç
+            k.SetConsoleMode(giris, (mod.value & ~0x0040) | 0x0080)
+    except Exception:
+        pass
 
 
 CALISTIR_ANAHTARI = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -304,8 +323,22 @@ def otomatik_baslat(ac):
         return False
 
 
+def _ip_izle(eski):
+    """Laptop sonradan bir ağa bağlanırsa yeni IP'yi gösterir."""
+    while True:
+        time.sleep(5)
+        yeni = set(yerel_ipler())
+        if yeni != eski:
+            if yeni:
+                print("Ağa bağlandı. IP:", ", ".join(sorted(yeni)))
+            else:
+                print("Ağ bağlantısı koptu.")
+            eski = yeni
+
+
 def main():
     ctypes.windll.kernel32.SetConsoleTitleW("TelFare-PC")
+    hizli_duzenleme_kapat()
     if "--otomatik-kapat" in sys.argv:
         otomatik_baslat(False)
         print("Otomatik başlatma kapatıldı. Program artık Windows ile açılmayacak.")
@@ -331,8 +364,15 @@ def main():
     print("=" * 46)
     print("Telefonda TelFare'ı açıp 'Bağlan'a basın.")
     print("Bulamazsa şu IP'yi elle yazın:")
-    for ip in yerel_ipler():
+    ipler = yerel_ipler()
+    for ip in ipler:
         print("   ", ip)
+    if not ipler:
+        print("    (yok) Laptop bir Wi-Fi'a bağlı değil!")
+        print("    Laptopu telefonla aynı Wi-Fi'a ya da telefonun")
+        print("    erişim noktasına (hotspot) bağlayın.")
+        print("    Bluetooth ile bağlanmak için ağ gerekmez.")
+    threading.Thread(target=_ip_izle, args=(set(ipler),), daemon=True).start()
     if oto:
         print("\nWindows her açıldığında TelFare-PC kendiliğinden başlayacak.")
         print("(Kapatmak için: Görev Yöneticisi > Başlangıç > TelFare-PC > Devre dışı)")
