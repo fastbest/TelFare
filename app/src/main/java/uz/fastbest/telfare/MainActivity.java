@@ -209,6 +209,12 @@ public class MainActivity extends Activity {
         ana.removeCallbacksAndMessages(null);
         baglanti.durdur();
         if (bt != null) bt.durdur();
+        if (btAlici != null) {
+            try {
+                unregisterReceiver(btAlici);
+            } catch (Exception ignored) {
+            }
+        }
         super.onDestroy();
     }
 
@@ -405,6 +411,7 @@ public class MainActivity extends Activity {
             }
         }
         if (bt == null) bt = new BtHid(this, () -> { });
+        btKendiligindenAc();
         bt.baslat(ayar.getString("bt", null));
     }
 
@@ -416,6 +423,39 @@ public class MainActivity extends Activity {
         for (int r : sonuc) if (r != PackageManager.PERMISSION_GRANTED) tamam = false;
         if (tamam) btBaslat();
         else Toast.makeText(this, "Bluetooth izni verilmedi, sadece Wi-Fi çalışacak", Toast.LENGTH_LONG).show();
+    }
+
+    private boolean btAcmaIstendi = false;
+    private android.content.BroadcastReceiver btAlici;
+
+    /** Telefonun Bluetooth'u kapalıysa kendiliğinden açar, açılınca fareyi başlatır. */
+    @SuppressWarnings("deprecation")
+    private void btKendiligindenAc() {
+        BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
+        if (ad == null) return;
+        if (btAlici == null) {
+            btAlici = new android.content.BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent i) {
+                    int st = i.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1);
+                    if (st == BluetoothAdapter.STATE_ON && bt != null) bt.baslat(ayar.getString("bt", null));
+                }
+            };
+            registerReceiver(btAlici, new android.content.IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
+        }
+        if (ad.isEnabled() || btAcmaIstendi) return;
+        btAcmaIstendi = true;
+        boolean acildi = false;
+        try {
+            acildi = ad.enable();
+        } catch (Exception ignored) {
+        }
+        if (!acildi) {
+            try {
+                startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void yolSec() {
