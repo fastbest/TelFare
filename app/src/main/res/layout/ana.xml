@@ -3,11 +3,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="36dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -27,12 +27,12 @@
             android:singleLine="true"
             android:text="Bağlı değil"
             android:textColor="@color/yazi"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnBaglan"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="32dp"
             android:background="@drawable/tus"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
@@ -42,19 +42,19 @@
 
         <Button
             android:id="@+id/btnAyar"
-            android:layout_width="44dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="32dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/tus"
             android:text="⚙"
             android:textColor="@color/yazi"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
         android:orientation="horizontal">
 
@@ -67,7 +67,7 @@
 
         <uz.fastbest.telfare.KaydirmaView
             android:id="@+id/kaydir"
-            android:layout_width="46dp"
+            android:layout_width="38dp"
             android:layout_height="match_parent"
             android:layout_marginStart="8dp"
             android:background="@drawable/panel" />
@@ -75,8 +75,8 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:layout_marginTop="10dp"
+        android:layout_height="50dp"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
 
         <Button
@@ -88,18 +88,18 @@
             android:text="Sol"
             android:textAllCaps="false"
             android:textColor="@color/yazi"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnOrta"
-            android:layout_width="46dp"
+            android:layout_width="38dp"
             android:layout_height="match_parent"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/tus"
             android:text="•"
             android:textColor="@color/soluk"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/btnSag"
@@ -110,23 +110,24 @@
             android:text="Sağ"
             android:textAllCaps="false"
             android:textColor="@color/yazi"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/klavyePanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
         android:orientation="vertical"
         android:visibility="gone">
 
         <EditText
             android:id="@+id/yazi"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:background="@drawable/panel"
             android:hint="Buraya yazın, bilgisayara gider"
+            android:textSize="14sp"
             android:imeOptions="actionSend|flagNoExtractUi"
             android:inputType="text|textNoSuggestions"
             android:paddingStart="14dp"
@@ -137,15 +138,15 @@
         <LinearLayout
             android:id="@+id/ozelTuslar"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="8dp"
+            android:layout_height="34dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/altSira"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="10dp"
+        android:layout_height="38dp"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal" />
 </LinearLayout>

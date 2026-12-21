@@ -147,7 +147,12 @@ public class MainActivity extends Activity {
         b.setText(etiket);
         b.setAllCaps(false);
         b.setTextColor(0xFFE8EAED);
-        b.setTextSize(16);
+        b.setTextSize(etiket.length() > 3 ? 11 : 14);
+        b.setSingleLine(true);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
         b.setPadding(0, 0, 0, 0);
         b.setBackgroundResource(R.drawable.tus);
         b.setOnClickListener(v -> {
@@ -160,7 +165,7 @@ public class MainActivity extends Activity {
     private void sirayaEkle(LinearLayout sira, Button b, boolean ilk) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        if (!ilk) lp.setMarginStart((int) (6 * getResources().getDisplayMetrics().density));
+        if (!ilk) lp.setMarginStart((int) (4 * getResources().getDisplayMetrics().density));
         sira.addView(b, lp);
     }
 
