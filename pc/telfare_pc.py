@@ -119,7 +119,7 @@ _parlak_olay = threading.Event()
 def _ps(komut):
     return subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", komut],
-        capture_output=True, text=True, timeout=15,
+        capture_output=True, text=True, timeout=40,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
 
 
@@ -343,6 +343,33 @@ def otomatik_baslat(ac):
         return False
 
 
+BT_AC_BETIGI = r"""
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$g = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+Function Bekle($is, $tur) { $t = $g.MakeGenericMethod($tur).Invoke($null, @($is)); $t.Wait(-1) | Out-Null; $t.Result }
+[Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null
+[Windows.Devices.Radios.RadioAccessStatus,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null
+Bekle ([Windows.Devices.Radios.Radio]::RequestAccessAsync()) ([Windows.Devices.Radios.RadioAccessStatus]) | Out-Null
+$r = Bekle ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]])
+$bt = $r | Where-Object { $_.Kind -eq 'Bluetooth' } | Select-Object -First 1
+if (-not $bt) { 'yok' } elseif ($bt.State -eq 'On') { 'zaten' } else {
+  $s = Bekle ($bt.SetStateAsync('On')) ([Windows.Devices.Radios.RadioAccessStatus]); "acildi:$s" }
+"""
+
+
+def bluetooth_ac():
+    """Laptopun Bluetooth'u kapalıysa açar (Windows 10/11)."""
+    for deneme in range(6):  # açılışta Bluetooth sürücüsü geç hazır olabilir
+        try:
+            sonuc = _ps(BT_AC_BETIGI)
+        except Exception as e:
+            sonuc = "hata: %s" % e
+        log("Bluetooth:", sonuc or "?")
+        if sonuc.startswith("zaten") or sonuc.startswith("acildi:Allowed"):
+            return
+        time.sleep(10)
+
+
 durum = {"telefon": None, "telefon_zaman": 0.0, "ipler": []}
 
 
@@ -427,6 +454,7 @@ def main():
     threading.Thread(target=_udp_dongu, args=(s, ad), daemon=True).start()
     threading.Thread(target=_parlaklik_isci, daemon=True).start()
     threading.Thread(target=_dosya_sunucusu, daemon=True).start()
+    threading.Thread(target=bluetooth_ac, daemon=True).start()
 
     import pystray
     from pystray import Menu, MenuItem as Oge
