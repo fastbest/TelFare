@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
         yazi = findViewById(R.id.yazi);
 
         baglanti.baslat();
+        otoDinleyici();
         btBaslat();
 
         pad.setHassasiyet(ayar.getFloat("hassasiyet", 1.6f));
@@ -259,7 +260,22 @@ public class MainActivity extends Activity {
             y.append("Wi-Fi –");
         }
         durumYazi.setText(y.length() == 0 ? "Bağlı değil" : y.toString());
+        // Wi-Fi koptuysa (laptop kapanıp açıldı, IP değişti) laptopu ağda yeniden ara
+        if (!wifi && ayar.getString("ip", null) != null && ++aramaSayaci % 5 == 0) baglanti.ara();
         ana.postDelayed(this::durumGuncelle, 1000);
+    }
+
+    private int aramaSayaci = 0;
+
+    /** Kayıtlı laptop ağda yeni bir IP ile bulunursa ona kendiliğinden geçer. */
+    private void otoDinleyici() {
+        baglanti.setDinleyici((ad, ip) -> ana.post(() -> {
+            if (baglanti.bagliMi() || ip.equals(baglanti.hedefIp())) return;
+            String kayitliAd = ayar.getString("ad", "");
+            if (!kayitliAd.isEmpty() && !kayitliAd.equals(ad)) return;
+            ayar.edit().putString("ip", ip).putString("ad", ad).apply();
+            baglanti.hedefAyarla(ip);
+        }));
     }
 
     /** Bluetooth bağlıysa onu, değilse Wi-Fi'ı kullanır. */
@@ -423,7 +439,7 @@ public class MainActivity extends Activity {
             bilgi.setText("Aranıyor…");
             aramaYap(bilgi, ipler);
         }));
-        d.setOnDismissListener(x -> baglanti.setDinleyici(null));
+        d.setOnDismissListener(x -> otoDinleyici());
         d.show();
         aramaYap(bilgi, ipler);
     }
