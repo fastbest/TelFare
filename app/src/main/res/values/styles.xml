@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="arka">#FF121417</color>
+    <color name="panel">#FF1E2227</color>
+    <color name="kenar">#FF2E343B</color>
+    <color name="yazi">#FFE8EAED</color>
+    <color name="soluk">#FF9AA0A6</color>
+    <color name="yesil">#FF34C77B</color>
+    <color name="kirmizi">#FFE5534B</color>
+    <color name="logo_bg">#FF1E6FD9</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/arka</item>
+        <item name="android:statusBarColor">@color/arka</item>
+        <item name="android:navigationBarColor">@color/arka</item>
+        <item name="android:colorAccent">#FF1E6FD9</item>
+    </style>
+</resources>

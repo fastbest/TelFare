@@ -1,0 +1,25 @@
+# TelFare
+
+Telefonu Wi-Fi üzerinden bilgisayar faresi ve klavyesi yapar.
+
+- **Telefon:** `TelFare.apk` (Android 8+)
+- **Bilgisayar:** `TelFare-PC.exe` (Windows, kurulum gerekmez)
+
+İndirme: [Releases → son](../../releases/tag/son)
+
+## Kullanım
+1. Bilgisayarda `TelFare-PC.exe`'yi açın. Windows izin sorarsa "Erişime izin ver" deyin.
+2. Telefon ve bilgisayar aynı Wi-Fi'da olsun.
+3. Telefonda TelFare → **Bağlan** → listeden bilgisayarı seçin (bulamazsa PC penceresindeki IP'yi yazın).
+
+## Hareketler
+- Tek parmak kaydır: imleç
+- Dokun: sol tık · iki parmakla dokun: sağ tık
+- İki parmak kaydır veya sağ şerit: sayfa kaydırma
+- Sol tuşa basılı tutup padde kaydır: sürükle-bırak
+- Alt sıra: klavye, ses kapat/azalt/artır, önceki/oynat/sonraki
+
+## Protokol (UDP 50505)
+`M dx dy` hareket · `C/D/U n` tık/bas/bırak (1 sol, 2 sağ, 3 orta) · `W n` tekerlek · `T metin` yazı · `K ad` tuş · `P` ping · `TELFARE?` arama
+
+Lisans: MIT

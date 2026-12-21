@@ -1,0 +1,58 @@
+name: APK ve PC Derle
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: APK derle
+        run: gradle assembleDebug --no-daemon
+      - name: APK adini ayarla
+        run: cp app/build/outputs/apk/debug/app-debug.apk TelFare.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TelFare-apk
+          path: TelFare.apk
+
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: EXE derle
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --console --name TelFare-PC pc/telfare_pc.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TelFare-PC
+          path: dist/TelFare-PC.exe
+
+  yayinla:
+    needs: [apk, pc]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: cikti
+      - name: Surum yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete son --yes --cleanup-tag || true
+          sleep 3
+          gh release create son cikti/TelFare-apk/TelFare.apk cikti/TelFare-PC/TelFare-PC.exe --title "TelFare" --notes "Telefonu Wi-Fi ile bilgisayar faresi yapar. Telefona TelFare.apk, Windows bilgisayara TelFare-PC.exe." --latest
