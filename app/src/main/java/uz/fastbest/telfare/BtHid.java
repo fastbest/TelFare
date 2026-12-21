@@ -53,6 +53,11 @@ public class BtHid {
     private String hedefAdres;
     private int tuslar = 0;
     private boolean bitti = false;
+    private volatile String hata = null;
+    private boolean profilCevap = false;
+    private boolean istendi = false;
+    private boolean donguVar = false;
+    private volatile boolean kayitIstendi = false;
 
     public BtHid(Context c, Durum d) {
         ctx = c.getApplicationContext();
@@ -69,13 +74,18 @@ public class BtHid {
 
     public void baslat(String sonAdres) {
         hedefAdres = sonAdres;
-        if (!destekliMi() || hid != null) return;
+        if (!destekliMi() || hid != null || istendi) return;
+        hata = null;
         try {
             adaptor = BluetoothAdapter.getDefaultAdapter();
-            if (adaptor == null) return;
-            adaptor.getProfileProxy(ctx, new BluetoothProfile.ServiceListener() {
+            if (adaptor == null) {
+                hata = "Bu telefonda Bluetooth bulunamadı.";
+                return;
+            }
+            boolean ok = adaptor.getProfileProxy(ctx, new BluetoothProfile.ServiceListener() {
                 @Override
                 public void onServiceConnected(int profil, BluetoothProfile p) {
+                    profilCevap = true;
                     hid = (BluetoothHidDevice) p;
                     kaydol();
                 }
@@ -83,19 +93,31 @@ public class BtHid {
                 @Override
                 public void onServiceDisconnected(int profil) {
                     hid = null;
+                    istendi = false;
+                    kayitIstendi = false;
                     kayitli = false;
                     bagliCihaz = null;
                     bildir();
                 }
             }, BluetoothProfile.HID_DEVICE);
-        } catch (Exception ignored) {
+            istendi = ok;
+            if (!ok) hata = "Bu telefon Bluetooth fare özelliğini desteklemiyor (üretici kapatmış). Wi-Fi ile kullanın.";
+        } catch (Exception e) {
+            hata = "Bluetooth başlatılamadı: " + e.getMessage();
         }
+        ana.postDelayed(() -> {
+            if (!profilCevap && hata == null && acikMi())
+                hata = "Bu telefon Bluetooth fare özelliğini desteklemiyor (üretici kapatmış). Wi-Fi ile kullanın.";
+            bildir();
+        }, 5000);
+        if (donguVar) return;
+        donguVar = true;
         ana.postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (bitti) return;
                 // laptop uyanınca/açılınca kendiliğinden yeniden bağlan
-                if (hid != null && !kayitli) kaydol();
+                if (hid != null && !kayitli && !kayitIstendi) kaydol();
                 else if (kayitli && bagliCihaz == null && hedefAdres != null) baglan(hedefAdres);
                 ana.postDelayed(this, 6000);
             }
@@ -108,11 +130,13 @@ public class BtHid {
             BluetoothHidDeviceAppSdpSettings sdp = new BluetoothHidDeviceAppSdpSettings(
                     "TelFare", "Telefon fare ve klavye", "fastbest",
                     BluetoothHidDevice.SUBCLASS1_COMBO, TANIM);
-            hid.registerApp(sdp, null, null, Executors.newSingleThreadExecutor(),
+            boolean ok = hid.registerApp(sdp, null, null, Executors.newSingleThreadExecutor(),
                     new BluetoothHidDevice.Callback() {
                         @Override
                         public void onAppStatusChanged(BluetoothDevice cihaz, boolean kayit) {
                             kayitli = kayit;
+                            if (kayit) hata = null;
+                            else kayitIstendi = false;
                             if (kayit && hedefAdres != null && bagliCihaz == null) baglan(hedefAdres);
                             bildir();
                         }
@@ -130,8 +154,22 @@ public class BtHid {
                             bildir();
                         }
                     });
-        } catch (Exception ignored) {
+            kayitIstendi = ok;
+            if (!ok) hata = "Bluetooth fare kaydı yapılamadı. Başka bir uygulama (ör. başka bir fare/klavye uygulaması) kullanıyor olabilir; onu kapatıp TelFare'ı yeniden açın.";
+        } catch (Exception e) {
+            hata = "Bluetooth fare kaydı yapılamadı: " + e.getMessage();
         }
+    }
+
+    /** Kullanıcıya gösterilecek durum açıklaması. */
+    public String durumAciklama() {
+        if (!destekliMi()) return "Bluetooth fare için Android 9 veya üstü gerekir.";
+        if (adaptor == null) return hata != null ? hata : "Bluetooth başlatılıyor…";
+        if (!acikMi()) return "Telefonun Bluetooth'u kapalı. Açın.";
+        if (hata != null && !kayitli) return hata;
+        if (bagliCihaz != null) return "Bağlı: " + bagliAd();
+        if (kayitli) return "Hazır ✓ (laptoptan bağlanması bekleniyor)";
+        return "Bluetooth fare hazırlanıyor…";
     }
 
     public void durdur() {

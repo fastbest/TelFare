@@ -398,6 +398,7 @@ public class MainActivity extends Activity {
             String[] izinler = {"android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"};
             for (String iz : izinler) {
                 if (checkSelfPermission(iz) != PackageManager.PERMISSION_GRANTED) {
+                    ayar.edit().putBoolean("btIzinSoruldu", true).apply();
                     requestPermissions(izinler, IZIN_KODU);
                     return;
                 }
@@ -436,16 +437,32 @@ public class MainActivity extends Activity {
             return;
         }
         if (bt == null) {
+            if (Build.VERSION.SDK_INT >= 31 && !shouldShowRequestPermissionRationale("android.permission.BLUETOOTH_CONNECT")
+                    && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED
+                    && ayar.getBoolean("btIzinSoruldu", false)) {
+                new AlertDialog.Builder(this).setTitle("Bluetooth izni kapalı")
+                        .setMessage("Ayarlar → Uygulamalar → TelFare → İzinler → \"Yakındaki cihazlar\" iznini açın.")
+                        .setPositiveButton("Ayarları aç", (d, w) -> startActivity(new Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:" + getPackageName()))))
+                        .setNegativeButton("Kapat", null).show();
+                return;
+            }
             btBaslat();
-            Toast.makeText(this, "Bluetooth iznini verip tekrar deneyin", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "\"Yakındaki cihazlar\" iznine İzin ver deyip tekrar deneyin", Toast.LENGTH_LONG).show();
             return;
         }
         BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
         if (ad == null) return;
         if (!ad.isEnabled()) {
-            startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+            try {
+                startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+            } catch (Exception e) {
+                Toast.makeText(this, "Telefonun Bluetooth'unu açın", Toast.LENGTH_LONG).show();
+            }
             return;
         }
+        bt.baslat(ayar.getString("bt", null));
         final List<BluetoothDevice> cihazlar = new ArrayList<>();
         final List<String> adlar = new ArrayList<>();
         try {
@@ -456,7 +473,7 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
-        String mesaj = "İlk kez: \"Görünür yap\"a basın, sonra laptopta Ayarlar → Bluetooth → Cihaz ekle → bu telefonu seçin.\n\nEşleşmiş cihazlardan laptopunuzu seçin:";
+        String mesaj = "Durum: " + bt.durumAciklama() + "\n\nİlk kez: \"Görünür yap\"a basın, sonra laptopta Ayarlar → Bluetooth → Cihaz ekle → bu telefonu seçin.\n\nEşleşmiş cihazlardan laptopunuzu seçin:";
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Bluetooth fare");
         TextView bilgi = new TextView(this);
         int p = (int) (20 * getResources().getDisplayMetrics().density);
