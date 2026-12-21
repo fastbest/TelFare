@@ -3,7 +3,9 @@ Windows'ta uygular. Ek kütüphane gerekmez (sadece Python + ctypes)."""
 
 import ctypes
 import socket
+import os
 import sys
+import winreg
 from ctypes import wintypes
 
 PORT = 50505
@@ -127,8 +129,46 @@ def yerel_ipler():
     return sorted(ipler)
 
 
+CALISTIR_ANAHTARI = r"Software\Microsoft\Windows\CurrentVersion\Run"
+DEGER_ADI = "TelFare-PC"
+
+
+def kendi_komutu():
+    if getattr(sys, "frozen", False):
+        return '"%s" --arka' % sys.executable
+    return '"%s" "%s" --arka' % (sys.executable, os.path.abspath(__file__))
+
+
+def otomatik_baslat(ac):
+    """Windows açılınca programın kendiliğinden çalışmasını açar/kapatır."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CALISTIR_ANAHTARI, 0,
+                            winreg.KEY_SET_VALUE) as k:
+            if ac:
+                winreg.SetValueEx(k, DEGER_ADI, 0, winreg.REG_SZ, kendi_komutu())
+            else:
+                try:
+                    winreg.DeleteValue(k, DEGER_ADI)
+                except FileNotFoundError:
+                    pass
+        return True
+    except OSError:
+        return False
+
+
 def main():
     ctypes.windll.kernel32.SetConsoleTitleW("TelFare-PC")
+    if "--otomatik-kapat" in sys.argv:
+        otomatik_baslat(False)
+        print("Otomatik başlatma kapatıldı. Program artık Windows ile açılmayacak.")
+        input("Kapatmak için Enter'a basın...")
+        return
+    # her açılışta yolu yenile (exe taşınırsa da çalışsın)
+    oto = otomatik_baslat(True)
+    if "--arka" in sys.argv:
+        pencere = ctypes.windll.kernel32.GetConsoleWindow()
+        if pencere:
+            ctypes.windll.user32.ShowWindow(pencere, 6)  # simge durumuna küçült
     ad = socket.gethostname()
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -145,6 +185,9 @@ def main():
     print("Bulamazsa şu IP'yi elle yazın:")
     for ip in yerel_ipler():
         print("   ", ip)
+    if oto:
+        print("\nWindows her açıldığında TelFare-PC kendiliğinden başlayacak.")
+        print("(Kapatmak için: Görev Yöneticisi > Başlangıç > TelFare-PC > Devre dışı)")
     print("\nWindows izin sorarsa 'Erişime izin ver' deyin.")
     print("Kapatmak için bu pencereyi kapatın.\n")
 
