@@ -229,9 +229,30 @@ public class MainActivity extends Activity {
         gonder("W " + yon);
     }
 
+    /** 0 = kapalı, 1 = hafif, 2 = normal */
+    private int titresimSeviyesi() {
+        return ayar.getInt("titresim", 1);
+    }
+
+    @SuppressWarnings("deprecation")
     private void titret() {
-        View v = pad;
-        v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        int seviye = titresimSeviyesi();
+        if (seviye == 0) return;
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 29) {
+                v.vibrate(android.os.VibrationEffect.createPredefined(seviye == 1
+                        ? android.os.VibrationEffect.EFFECT_TICK
+                        : android.os.VibrationEffect.EFFECT_CLICK));
+            } else if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(android.os.VibrationEffect.createOneShot(seviye == 1 ? 8 : 22,
+                        seviye == 1 ? 60 : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                v.vibrate(seviye == 1 ? 8 : 22);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private void basiliTut(View v, final int tus) {
@@ -711,6 +732,26 @@ public class MainActivity extends Activity {
             ayar.edit().putBoolean("ters", v).apply();
         });
         kutu.addView(ters);
+
+        TextView tBaslik = new TextView(this);
+        tBaslik.setText("Titreşim");
+        tBaslik.setPadding(0, p / 2, 0, 0);
+        kutu.addView(tBaslik);
+        android.widget.RadioGroup grup = new android.widget.RadioGroup(this);
+        grup.setOrientation(android.widget.RadioGroup.HORIZONTAL);
+        String[] secenekler = {"Kapalı", "Hafif", "Normal"};
+        for (int i = 0; i < secenekler.length; i++) {
+            android.widget.RadioButton r = new android.widget.RadioButton(this);
+            r.setText(secenekler[i]);
+            r.setId(1000 + i);
+            grup.addView(r);
+        }
+        grup.check(1000 + titresimSeviyesi());
+        grup.setOnCheckedChangeListener((g, id) -> {
+            ayar.edit().putInt("titresim", id - 1000).apply();
+            titret();
+        });
+        kutu.addView(grup);
 
         new AlertDialog.Builder(this)
                 .setTitle(durumYazi.getText())
