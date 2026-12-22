@@ -79,7 +79,7 @@ public class BtHid {
         try {
             adaptor = BluetoothAdapter.getDefaultAdapter();
             if (adaptor == null) {
-                hata = "Bu telefonda Bluetooth bulunamadı.";
+                hata = Dil.t("Bu telefonda Bluetooth bulunamadı.");
                 return;
             }
             boolean ok = adaptor.getProfileProxy(ctx, new BluetoothProfile.ServiceListener() {
@@ -101,13 +101,13 @@ public class BtHid {
                 }
             }, BluetoothProfile.HID_DEVICE);
             istendi = ok;
-            if (!ok) hata = "Bu telefon Bluetooth fare özelliğini desteklemiyor (üretici kapatmış). Wi-Fi ile kullanın.";
+            if (!ok) hata = Dil.t("Bu telefon Bluetooth fare özelliğini desteklemiyor (üretici kapatmış). Wi-Fi ile kullanın.");
         } catch (Exception e) {
-            hata = "Bluetooth başlatılamadı: " + e.getMessage();
+            hata = Dil.t("Bluetooth başlatılamadı: ") + e.getMessage();
         }
         ana.postDelayed(() -> {
             if (!profilCevap && hata == null && acikMi())
-                hata = "Bu telefon Bluetooth fare özelliğini desteklemiyor (üretici kapatmış). Wi-Fi ile kullanın.";
+                hata = Dil.t("Bu telefon Bluetooth fare özelliğini desteklemiyor (üretici kapatmış). Wi-Fi ile kullanın.");
             bildir();
         }, 5000);
         if (donguVar) return;
@@ -161,21 +161,21 @@ public class BtHid {
                         }
                     });
             kayitIstendi = ok;
-            if (!ok) hata = "Bluetooth fare kaydı yapılamadı. Başka bir uygulama (ör. başka bir fare/klavye uygulaması) kullanıyor olabilir; onu kapatıp TelFare'ı yeniden açın.";
+            if (!ok) hata = Dil.t("Bluetooth fare kaydı yapılamadı. Başka bir uygulama (ör. başka bir fare/klavye uygulaması) kullanıyor olabilir; onu kapatıp TelFare'ı yeniden açın.");
         } catch (Exception e) {
-            hata = "Bluetooth fare kaydı yapılamadı: " + e.getMessage();
+            hata = Dil.t("Bluetooth fare kaydı yapılamadı: ") + e.getMessage();
         }
     }
 
     /** Kullanıcıya gösterilecek durum açıklaması. */
     public String durumAciklama() {
-        if (!destekliMi()) return "Bluetooth fare için Android 9 veya üstü gerekir.";
-        if (adaptor == null) return hata != null ? hata : "Bluetooth başlatılıyor…";
-        if (!acikMi()) return "Telefonun Bluetooth'u kapalı. Açın.";
+        if (!destekliMi()) return Dil.t("Bluetooth fare için Android 9 veya üstü gerekir.");
+        if (adaptor == null) return hata != null ? hata : Dil.t("Bluetooth başlatılıyor…");
+        if (!acikMi()) return Dil.t("Telefonun Bluetooth'u kapalı. Açın.");
         if (hata != null && !kayitli) return hata;
-        if (bagliCihaz != null) return "Bağlı: " + bagliAd();
-        if (kayitli) return "Hazır ✓ (laptoptan bağlanması bekleniyor)";
-        return "Bluetooth fare hazırlanıyor…";
+        if (bagliCihaz != null) return Dil.t("Bağlı: ") + bagliAd();
+        if (kayitli) return Dil.t("Hazır ✓ (laptoptan bağlanması bekleniyor)");
+        return Dil.t("Bluetooth fare hazırlanıyor…");
     }
 
     public void durdur() {

@@ -61,9 +61,9 @@ public class TouchpadView extends View {
     protected void onDraw(Canvas c) {
         super.onDraw(c);
         float cx = getWidth() / 2f, cy = getHeight() / 2f, s = yazi.getTextSize() * 1.6f;
-        c.drawText("Parmağınızı kaydırın", cx, cy - s, yazi);
-        c.drawText("Dokun: sol tık · Çift dokun-tut: sürükle", cx, cy, yazi);
-        c.drawText("2 parmak: sağ tık / kaydır / yakınlaştır", cx, cy + s, yazi);
+        c.drawText(Dil.t("Parmağınızı kaydırın"), cx, cy - s, yazi);
+        c.drawText(Dil.t("Dokun: sol tık · Çift dokun-tut: sürükle"), cx, cy, yazi);
+        c.drawText(Dil.t("2 parmak: sağ tık / kaydır / yakınlaştır"), cx, cy + s, yazi);
     }
 
     private float ortX(MotionEvent e) {

@@ -54,8 +54,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        Dil.ayarla(this);
         setContentView(R.layout.ana);
         ayar = getSharedPreferences("telfare", MODE_PRIVATE);
+        ((Button) findViewById(R.id.btnSol)).setText(Dil.t("Sol"));
+        ((Button) findViewById(R.id.btnSag)).setText(Dil.t("Sağ"));
+        ((EditText) findViewById(R.id.yazi)).setHint(Dil.t("Buraya yazın, bilgisayara gider"));
 
         pad = findViewById(R.id.pad);
         btnAyar = findViewById(R.id.btnAyar);
@@ -120,7 +124,7 @@ public class MainActivity extends Activity {
         });
         ((SesCubugu) findViewById(R.id.parlakCubugu)).setOlay(yon -> {
             if (!baglanti.bagliMi()) {
-                wifiGerekli("Parlaklık");
+                wifiGerekli(Dil.t("Parlaklık için Wi-Fi bağlantısı ve TelFare-PC gerekir"));
                 return;
             }
             baglanti.gonder("B " + yon);
@@ -150,7 +154,7 @@ public class MainActivity extends Activity {
         long simdi = android.os.SystemClock.elapsedRealtime();
         if (simdi - sonUyari < 3000) return;
         sonUyari = simdi;
-        Toast.makeText(this, ne + " için Wi-Fi bağlantısı ve TelFare-PC gerekir", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, Dil.t(ne), Toast.LENGTH_SHORT).show();
     }
 
     private static final int DOSYA_SEC = 21;
@@ -160,7 +164,7 @@ public class MainActivity extends Activity {
         i.setType("*/*");
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        startActivityForResult(Intent.createChooser(i, "Laptopa gönderilecek dosya"), DOSYA_SEC);
+        startActivityForResult(Intent.createChooser(i, Dil.t("Laptopa gönderilecek dosya")), DOSYA_SEC);
     }
 
     @Override
@@ -197,11 +201,11 @@ public class MainActivity extends Activity {
         if (liste.isEmpty()) return;
         if (!baglanti.bagliMi() || baglanti.hedefIp() == null) {
             if (deneme < 8) {
-                if (deneme == 0) Toast.makeText(this, "Laptop bekleniyor…", Toast.LENGTH_SHORT).show();
+                if (deneme == 0) Toast.makeText(this, Dil.t("Laptop bekleniyor…"), Toast.LENGTH_SHORT).show();
                 ana.postDelayed(() -> dosyalariGonder(liste, deneme + 1), 1000);
             } else {
                 sonUyari = 0;
-                wifiGerekli("Dosya göndermek");
+                wifiGerekli(Dil.t("Dosya göndermek için Wi-Fi bağlantısı ve TelFare-PC gerekir"));
             }
             return;
         }
@@ -397,7 +401,7 @@ public class MainActivity extends Activity {
         } else if (baglanti.hedefIp() != null) {
             y.append("Wi-Fi –");
         }
-        durumYazi.setText(y.length() == 0 ? "Bağlı değil" : y.toString());
+        durumYazi.setText(y.length() == 0 ? Dil.t("Bağlı değil") : y.toString());
         // Wi-Fi koptuysa (laptop kapanıp açıldı, IP değişti) laptopu ağda yeniden ara
         if (!wifi && ayar.getString("ip", null) != null && ++aramaSayaci % 5 == 0) baglanti.ara();
         ana.postDelayed(this::durumGuncelle, 1000);
@@ -485,7 +489,7 @@ public class MainActivity extends Activity {
         boolean tamam = sonuc.length > 0;
         for (int r : sonuc) if (r != PackageManager.PERMISSION_GRANTED) tamam = false;
         if (tamam) btBaslat();
-        else Toast.makeText(this, "Bluetooth izni verilmedi, sadece Wi-Fi çalışacak", Toast.LENGTH_LONG).show();
+        else Toast.makeText(this, Dil.t("Bluetooth izni verilmedi, sadece Wi-Fi çalışacak"), Toast.LENGTH_LONG).show();
     }
 
     private boolean btAcmaIstendi = false;
@@ -523,9 +527,9 @@ public class MainActivity extends Activity {
 
     private void yolSec() {
         new AlertDialog.Builder(this)
-                .setTitle("Nasıl bağlanılsın?")
-                .setItems(new String[]{"Wi-Fi ile (TelFare-PC programı gerekir)",
-                        "Bluetooth ile (program gerekmez)"}, (d, i) -> {
+                .setTitle(Dil.t("Nasıl bağlanılsın?"))
+                .setItems(new String[]{Dil.t("Wi-Fi ile (TelFare-PC programı gerekir)"),
+                        Dil.t("Bluetooth ile (program gerekmez)")}, (d, i) -> {
                     if (i == 0) baglanDiyalogu();
                     else btDiyalogu();
                 })
@@ -535,24 +539,24 @@ public class MainActivity extends Activity {
     private void btDiyalogu() {
         if (!BtHid.destekliMi()) {
             new AlertDialog.Builder(this).setTitle("Bluetooth")
-                    .setMessage("Bluetooth fare için Android 9 veya üstü gerekir. Wi-Fi ile bağlanabilirsiniz.")
-                    .setPositiveButton("Tamam", null).show();
+                    .setMessage(Dil.t("Bluetooth fare için Android 9 veya üstü gerekir. Wi-Fi ile bağlanabilirsiniz."))
+                    .setPositiveButton(Dil.t("Tamam"), null).show();
             return;
         }
         if (bt == null) {
             if (Build.VERSION.SDK_INT >= 31 && !shouldShowRequestPermissionRationale("android.permission.BLUETOOTH_CONNECT")
                     && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED
                     && ayar.getBoolean("btIzinSoruldu", false)) {
-                new AlertDialog.Builder(this).setTitle("Bluetooth izni kapalı")
-                        .setMessage("Ayarlar → Uygulamalar → TelFare → İzinler → \"Yakındaki cihazlar\" iznini açın.")
-                        .setPositiveButton("Ayarları aç", (d, w) -> startActivity(new Intent(
+                new AlertDialog.Builder(this).setTitle(Dil.t("Bluetooth izni kapalı"))
+                        .setMessage(Dil.t("Ayarlar → Uygulamalar → TelFare → İzinler → \"Yakındaki cihazlar\" iznini açın."))
+                        .setPositiveButton(Dil.t("Ayarları aç"), (d, w) -> startActivity(new Intent(
                                 android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 android.net.Uri.parse("package:" + getPackageName()))))
-                        .setNegativeButton("Kapat", null).show();
+                        .setNegativeButton(Dil.t("Kapat"), null).show();
                 return;
             }
             btBaslat();
-            Toast.makeText(this, "\"Yakındaki cihazlar\" iznine İzin ver deyip tekrar deneyin", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Dil.t("\"Yakındaki cihazlar\" iznine İzin ver deyip tekrar deneyin"), Toast.LENGTH_LONG).show();
             return;
         }
         BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
@@ -561,7 +565,7 @@ public class MainActivity extends Activity {
             try {
                 startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
             } catch (Exception e) {
-                Toast.makeText(this, "Telefonun Bluetooth'unu açın", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, Dil.t("Telefonun Bluetooth'unu açın"), Toast.LENGTH_LONG).show();
             }
             return;
         }
@@ -580,9 +584,9 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
-        String mesaj = "Durum: " + bt.durumAciklama() + (cihazlar.isEmpty()
-                ? "\n\nEşleşmiş bilgisayar yok." : "") + "\n\nİlk kez: \"Görünür yap\"a basın, sonra laptopta Ayarlar → Bluetooth → Cihaz ekle → bu telefonu seçin.\n\nEşleşmiş cihazlardan laptopunuzu seçin:";
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Bluetooth fare");
+        String mesaj = Dil.t("Durum: ") + bt.durumAciklama() + (cihazlar.isEmpty()
+                ? Dil.t("\n\nEşleşmiş bilgisayar yok.") : "") + Dil.t("\n\nİlk kez: \"Görünür yap\"a basın, sonra laptopta Ayarlar → Bluetooth → Cihaz ekle → bu telefonu seçin.\n\nEşleşmiş cihazlardan laptopunuzu seçin:");
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(Dil.t("Bluetooth fare"));
         TextView bilgi = new TextView(this);
         int p = (int) (20 * getResources().getDisplayMetrics().density);
         bilgi.setPadding(p, p / 2, p, p / 2);
@@ -596,17 +600,17 @@ public class MainActivity extends Activity {
         kutu.addView(liste, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 (int) (220 * getResources().getDisplayMetrics().density)));
         b.setView(kutu);
-        b.setNeutralButton("Görünür yap", (d, w) -> {
+        b.setNeutralButton(Dil.t("Görünür yap"), (d, w) -> {
             Intent i = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
             i.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 180);
             startActivity(i);
         });
-        b.setNegativeButton("Kapat", null);
+        b.setNegativeButton(Dil.t("Kapat"), null);
         final AlertDialog d = b.show();
         liste.setOnItemClickListener((par, v, konum, id) -> {
             BluetoothDevice c = cihazlar.get(konum);
             bt.baglan(c.getAddress());
-            Toast.makeText(this, "Bağlanılıyor: " + adlar.get(konum), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Dil.t("Bağlanılıyor: ") + adlar.get(konum), Toast.LENGTH_SHORT).show();
             d.dismiss();
         });
     }
@@ -623,7 +627,7 @@ public class MainActivity extends Activity {
         kutu.setPadding(p, p / 2, p, 0);
 
         final TextView bilgi = new TextView(this);
-        bilgi.setText("Bilgisayarda TelFare-PC programını açın. Telefon ve bilgisayar aynı Wi-Fi'da olmalı.\n\nAranıyor…");
+        bilgi.setText(Dil.t("Bilgisayarda TelFare-PC programını açın. Telefon ve bilgisayar aynı Wi-Fi'da olmalı.\n\nAranıyor…"));
         kutu.addView(bilgi);
 
         final ListView liste = new ListView(this);
@@ -632,21 +636,21 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, (int) (180 * getResources().getDisplayMetrics().density)));
 
         final EditText elle = new EditText(this);
-        elle.setHint("veya IP yazın (örn. 192.168.1.5)");
+        elle.setHint(Dil.t("veya IP yazın (örn. 192.168.1.5)"));
         elle.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         String sonIp = ayar.getString("ip", null);
         if (sonIp != null) elle.setText(sonIp);
         kutu.addView(elle);
 
         final AlertDialog d = new AlertDialog.Builder(this)
-                .setTitle("Bilgisayara bağlan")
+                .setTitle(Dil.t("Bilgisayara bağlan"))
                 .setView(kutu)
-                .setPositiveButton("Bağlan", (di, w) -> {
+                .setPositiveButton(Dil.t("Bağlan"), (di, w) -> {
                     String ip = elle.getText().toString().trim();
                     if (!ip.isEmpty()) hedefSec("", ip);
                 })
-                .setNeutralButton("Tekrar ara", null)
-                .setNegativeButton("Kapat", null)
+                .setNeutralButton(Dil.t("Tekrar ara"), null)
+                .setNegativeButton(Dil.t("Kapat"), null)
                 .create();
 
         baglanti.setDinleyici((ad, ip) -> ana.post(() -> {
@@ -654,7 +658,7 @@ public class MainActivity extends Activity {
             ipler.add(ip);
             adlar.add(ad + "   (" + ip + ")");
             uyarlayici.notifyDataSetChanged();
-            bilgi.setText("Bulunan bilgisayarlar — dokunun:");
+            bilgi.setText(Dil.t("Bulunan bilgisayarlar — dokunun:"));
         }));
         liste.setOnItemClickListener((par, v, konum, id) -> {
             String ad = adlar.get(konum);
@@ -666,7 +670,7 @@ public class MainActivity extends Activity {
             adlar.clear();
             ipler.clear();
             uyarlayici.notifyDataSetChanged();
-            bilgi.setText("Aranıyor…");
+            bilgi.setText(Dil.t("Aranıyor…"));
             aramaYap(bilgi, ipler);
         }));
         d.setOnDismissListener(x -> otoDinleyici());
@@ -680,7 +684,7 @@ public class MainActivity extends Activity {
         ana.postDelayed(baglanti::ara, 1400);
         ana.postDelayed(() -> {
             if (ipler.isEmpty()) {
-                bilgi.setText("Bilgisayar bulunamadı.\n• TelFare-PC açık mı?\n• Aynı Wi-Fi'da mısınız?\n• Windows güvenlik duvarı izni verildi mi?\nIP'yi aşağıya elle de yazabilirsiniz (PC programı gösterir).");
+                bilgi.setText(Dil.t("Bilgisayar bulunamadı.\n• TelFare-PC açık mı?\n• Aynı Wi-Fi'da mısınız?\n• Windows güvenlik duvarı izni verildi mi?\nIP'yi aşağıya elle de yazabilirsiniz (PC programı gösterir)."));
             }
         }, 3000);
     }
@@ -688,7 +692,7 @@ public class MainActivity extends Activity {
     private void hedefSec(String ad, String ip) {
         ayar.edit().putString("ip", ip).putString("ad", ad).apply();
         baglanti.hedefAyarla(ip);
-        Toast.makeText(this, "Bağlanılıyor: " + ip, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, Dil.t("Bağlanılıyor: ") + ip, Toast.LENGTH_SHORT).show();
     }
 
     private void ayarDiyalogu() {
@@ -699,7 +703,7 @@ public class MainActivity extends Activity {
 
         final TextView hBaslik = new TextView(this);
         float h = ayar.getFloat("hassasiyet", 1.6f);
-        hBaslik.setText("İmleç hızı: " + Math.round(h * 10) / 10f);
+        hBaslik.setText(Dil.t("İmleç hızı: ") + Math.round(h * 10) / 10f);
         kutu.addView(hBaslik);
 
         SeekBar cubuk = new SeekBar(this);
@@ -709,7 +713,7 @@ public class MainActivity extends Activity {
             @Override
             public void onProgressChanged(SeekBar s, int i, boolean f) {
                 float yeni = 0.5f + i / 10f;
-                hBaslik.setText("İmleç hızı: " + Math.round(yeni * 10) / 10f);
+                hBaslik.setText(Dil.t("İmleç hızı: ") + Math.round(yeni * 10) / 10f);
                 pad.setHassasiyet(yeni);
                 ayar.edit().putFloat("hassasiyet", yeni).apply();
             }
@@ -725,7 +729,7 @@ public class MainActivity extends Activity {
         kutu.addView(cubuk);
 
         final android.widget.CheckBox ters = new android.widget.CheckBox(this);
-        ters.setText("Kaydırma yönünü ters çevir");
+        ters.setText(Dil.t("Kaydırma yönünü ters çevir"));
         ters.setChecked(tersKaydirma);
         ters.setOnCheckedChangeListener((c, v) -> {
             tersKaydirma = v;
@@ -734,12 +738,12 @@ public class MainActivity extends Activity {
         kutu.addView(ters);
 
         TextView tBaslik = new TextView(this);
-        tBaslik.setText("Titreşim");
+        tBaslik.setText(Dil.t("Titreşim"));
         tBaslik.setPadding(0, p / 2, 0, 0);
         kutu.addView(tBaslik);
         android.widget.RadioGroup grup = new android.widget.RadioGroup(this);
         grup.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-        String[] secenekler = {"Kapalı", "Hafif", "Normal"};
+        String[] secenekler = {Dil.t("Kapalı"), Dil.t("Hafif"), Dil.t("Normal")};
         for (int i = 0; i < secenekler.length; i++) {
             android.widget.RadioButton r = new android.widget.RadioButton(this);
             r.setText(secenekler[i]);
@@ -753,11 +757,36 @@ public class MainActivity extends Activity {
         });
         kutu.addView(grup);
 
-        new AlertDialog.Builder(this)
+        TextView dBaslik = new TextView(this);
+        dBaslik.setText(Dil.t("Dil") + " / Язык");
+        dBaslik.setPadding(0, p / 2, 0, 0);
+        kutu.addView(dBaslik);
+        android.widget.RadioGroup dilGrup = new android.widget.RadioGroup(this);
+        dilGrup.setOrientation(android.widget.RadioGroup.HORIZONTAL);
+        final String[] dilKod = {"oto", "tr", "ru"};
+        String[] dilAd = {Dil.t("Otomatik"), "Türkçe", "Русский"};
+        for (int i = 0; i < dilKod.length; i++) {
+            android.widget.RadioButton r = new android.widget.RadioButton(this);
+            r.setText(dilAd[i]);
+            r.setId(2000 + i);
+            dilGrup.addView(r);
+        }
+        String suanki = ayar.getString("dil", "oto");
+        for (int i = 0; i < dilKod.length; i++) if (dilKod[i].equals(suanki)) dilGrup.check(2000 + i);
+        kutu.addView(dilGrup);
+
+        final AlertDialog[] pencere = new AlertDialog[1];
+        dilGrup.setOnCheckedChangeListener((g, id) -> {
+            ayar.edit().putString("dil", dilKod[id - 2000]).apply();
+            if (pencere[0] != null) pencere[0].dismiss();
+            recreate();
+        });
+
+        pencere[0] = new AlertDialog.Builder(this)
                 .setTitle(durumYazi.getText())
                 .setView(kutu)
-                .setNeutralButton("Bağlan", (d, w) -> yolSec())
-                .setPositiveButton("Tamam", null)
+                .setNeutralButton(Dil.t("Bağlan"), (d, w) -> yolSec())
+                .setPositiveButton(Dil.t("Tamam"), null)
                 .show();
     }
 }

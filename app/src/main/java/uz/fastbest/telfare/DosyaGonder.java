@@ -45,7 +45,7 @@ public class DosyaGonder {
                 }
                 final String gosterAd = ad;
                 final int sira = i + 1;
-                ana.post(() -> durum.mesaj("Gönderiliyor (" + sira + "/" + dosyalar.size() + "): " + gosterAd));
+                ana.post(() -> durum.mesaj(Dil.t("Gönderiliyor") + " (" + sira + "/" + dosyalar.size() + "): " + gosterAd));
                 try (Socket s = new Socket()) {
                     s.connect(new InetSocketAddress(ip, PORT), 5000);
                     s.setSoTimeout(30000);
@@ -64,13 +64,13 @@ public class DosyaGonder {
                     String cevap = r.readLine();
                     if (cevap != null && cevap.startsWith("OK")) tamam++;
                 } catch (Exception e) {
-                    ana.post(() -> durum.mesaj("Gönderilemedi: " + gosterAd));
+                    ana.post(() -> durum.mesaj(Dil.t("Gönderilemedi: ") + gosterAd));
                 }
             }
             final int t = tamam;
             ana.post(() -> durum.mesaj(t == dosyalar.size()
-                    ? "Gönderildi ✓ (" + t + " dosya) → İndirilenler/TelFare"
-                    : t + "/" + dosyalar.size() + " dosya gönderildi"));
+                    ? Dil.t("Gönderildi ✓") + " (" + Dil.t("dosya") + ": " + t + ") → " + Dil.t("İndirilenler/TelFare")
+                    : Dil.t("Gönderilen dosya") + ": " + t + "/" + dosyalar.size()));
         }).start();
     }
 }
