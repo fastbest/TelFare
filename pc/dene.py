@@ -123,7 +123,7 @@ b1 = time.time(); im = Image.open(io.BytesIO(ekran.jpeg(govde[0], 60)))
 for _ in range(n): ekran.jpeg(govde[0], 60)
 print("BİLGİ  yakalama %.1f ms, tam ekran jpeg %.1f ms (%dx%d)" % ((b1 - a) * 1000 / n, (time.time() - b1) * 1000 / n, W, Hh)); y.kapat()
 s2, r2 = baglan(); T("ikinci bağlantı eskisini kapatır", r2.readline() == b"OK\n"); bekle(2, lambda: len(tik) >= 2)
-T("kopunca basılı tuş bırakılır", [x[0] for x in tik] == ["<Button-1>", "<ButtonRelease-1>"], tik); s2.close()
+T("kopunca basılı tuş bırakılır", [x[0] for x in tik] == ["<Button-1>", "<ButtonRelease-1>"], tik); s2.shutdown(2); r2.close(); s2.close()
 bekle(3, lambda: t.ekran_sunucu.aktif is None); T("bağlantı kapanınca yayın durur", t.ekran_sunucu.aktif is None)
 t.izinler.sifirla(); cevap[0] = False; T("izin sıfırlanınca erişim yok", udp("P") == "N" and not os.path.exists(t.izinler.dosya))
 # kimliksiz eski sürüm

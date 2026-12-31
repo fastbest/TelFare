@@ -53,6 +53,7 @@ def ver(b):
         b.sendall(struct.pack(">cHH", b"S", W, H) + struct.pack(">chh", b"C", *dur["im"]) + struct.pack(">cHHHHI", b"K", 0, 0, W, H, len(j)) + j + b"E")
         n = 0
         while not dur["son"]:
+            if n >= 8: time.sleep(0.5); b.sendall(struct.pack(">chh", b"C", *dur["im"])); continue
             n += 1; p = Image.new("RGB", (120, 40), "#ffe08a"); ImageDraw.Draw(p).text((8, 6), "sayac %d" % n, fill="black", font=f)
             c = io.BytesIO(); p.save(c, "JPEG", quality=80); j = c.getvalue()
             b.sendall(struct.pack(">cHHHHI", b"K", 940, 580, 120, 40, len(j)) + j + b"E" + struct.pack(">chh", b"C", *dur["im"])); time.sleep(0.2)

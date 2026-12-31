@@ -78,7 +78,6 @@ public class EkranView extends View {
         ok.lineTo(10.6f * d, 10.6f * d);
         ok.close();
         setBackgroundColor(0xFF000000);
-        setContentDescription("Laptop ekranı");
     }
 
     public void setOlay(Olay o) {
@@ -243,6 +242,13 @@ public class EkranView extends View {
         return e == null ? 0 : Math.max(0, Math.min(e.getHeight() - 1, (int) ((y - kayY) / olcek())));
     }
 
+    private boolean icinde(float x, float y) {
+        Bitmap e = ekran;
+        if (e == null) return false;
+        float s = olcek(), pay = 14 * d;
+        return x > kayX - pay && x < kayX + e.getWidth() * s + pay && y > kayY - pay && y < kayY + e.getHeight() * s + pay;
+    }
+
     private void git(int x, int y) {
         Bitmap e = ekran;
         if (e == null) return;
@@ -263,7 +269,7 @@ public class EkranView extends View {
         if (olay == null || ekran == null || !durum.isEmpty()) return true;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                mod = BOS;
+                mod = icinde(e.getX(), e.getY()) ? BOS : TAMAM;   // siyah boşluk tıklama sayılmaz
                 basX = sonX = e.getX();
                 basY = sonY = e.getY();
                 birikim = 0;
@@ -272,7 +278,7 @@ public class EkranView extends View {
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
                 removeCallbacks(uzunBasma);
-                if (mod == SURUKLE || mod == TAMAM || e.getPointerCount() != 2) break;
+                if (mod == SURUKLE || e.getPointerCount() != 2) break;
                 mod = IKILI;
                 sonMesafe = Math.max(1, mesafe(e));
                 sonX = (e.getX(0) + e.getX(1)) / 2;
