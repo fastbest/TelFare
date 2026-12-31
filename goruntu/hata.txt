@@ -1,0 +1,60 @@
+12-31 14:46:24.957  5481  5481 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:25.152  5501  5501 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:25.470  5519  5519 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:25.830   481  1061 D CoreBackPreview: Window{8469bbb u0 uz.fastbest.telfare/uz.fastbest.telfare.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fa4042c, mPriority=0}
+12-31 14:46:25.834  5542  5542 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.182  5563  5563 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.353  5581  5581 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.430  5600  5600 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.567  5622  5622 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.656  5640  5640 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.734  5657  5657 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.900  5674  5674 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:26.959  5691  5691 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:27.034  5708  5708 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:27.090  5725  5725 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:27.697  5745  5745 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:46:27.720  5745  5745 I AndroidRuntime: Using default boot image
+12-31 14:46:27.720  5745  5745 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:46:28.032  5745  5745 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:46:29.188  5745  5745 D AndroidRuntime: Shutting down VM
+12-31 14:46:30.622   481   537 I AppsFilter: interaction: PackageSetting{f6bf67c uz.fastbest.telfare/10174} -> PackageSetting{2721049 com.google.android.as/10118} BLOCKED
+12-31 14:46:31.719   481  2184 I AppsFilter: interaction: PackageSetting{f6bf67c uz.fastbest.telfare/10174} -> PackageSetting{1fb184d com.google.android.settings.intelligence/10107} BLOCKED
+12-31 14:46:33.646   481  1549 I WindowManager: finishDrawing of orientation change: Window{8469bbb u0 uz.fastbest.telfare/uz.fastbest.telfare.MainActivity} 182ms
+12-31 14:46:33.649  1469  1469 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x80001(Normal) imeOptions=0x12000004 privateImeOptions=null actionName=SEND actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=non-empty label=null packageName=uz.fastbest.telfare fieldId=2130903059 fieldName=null extras=null}, true)
+12-31 14:46:33.654   481   507 I WindowManager: Screen frozen for +321ms due to Window{8469bbb u0 uz.fastbest.telfare/uz.fastbest.telfare.MainActivity}
+12-31 14:46:36.195  5951  5951 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:36.314  5968  5968 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:36.383  5985  5985 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:36.433  6002  6002 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:36.482  6019  6019 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:39.653   481  2670 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=uz.fastbest.telfare/.MainActivity} from uid 2000
+12-31 14:46:40.317   481   503 W ziparchive: Unable to open '/data/app/~~Yxv6it7x8CwCWkqSDSTwxw==/uz.fastbest.telfare-PEYvp7UtNetoZvtjAwxfrw==/base.dm': No such file or directory
+12-31 14:46:40.325  1469  1469 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=uz.fastbest.telfare fieldId=-1 fieldName=null extras=null}, false)
+12-31 14:46:42.582  6113  6113 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:42.695  6132  6132 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:42.824  6150  6150 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:43.116  6168  6168 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:44.592  6203  6203 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:44.664  6238  6238 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:44.720   481   537 I AppsFilter: interaction: PackageSetting{f6bf67c uz.fastbest.telfare/10174} -> PackageSetting{1ff8f66 com.google.android.apps.messaging/10110} BLOCKED
+12-31 14:46:44.782  6255  6255 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:45.523  6302  6302 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:46:45.552  6302  6302 I AndroidRuntime: Using default boot image
+12-31 14:46:45.552  6302  6302 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:46:45.785  6302  6302 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:46:46.913  6302  6302 D AndroidRuntime: Shutting down VM
+12-31 14:46:47.392  6364  6364 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:47.508  6383  6383 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:47.577  6400  6400 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:47.633  6417  6417 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:47.684  6435  6435 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:47.750  6452  6452 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:48.940  6489  6489 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 14:46:48.951  6489  6489 I AndroidRuntime: Using default boot image
+12-31 14:46:48.951  6489  6489 I AndroidRuntime: Leaving lock profiling enabled
+12-31 14:46:49.097  6489  6489 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 14:46:49.852  6516  6516 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:49.943  6536  6536 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:50.053  6555  6555 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 14:46:50.135  6489  6489 D AndroidRuntime: Shutting down VM

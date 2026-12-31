@@ -1,0 +1,26 @@
+UDP H d7abb51b29836cfef303da73374e6801|Google sdk_gphone64_x86_64
+EKRAN ['TELFARE-EKRAN', 'Google sdk_gphone64_x86_64']
+TCP X 683 384
+TCP C 1
+TCP X 683 384
+TCP W -1
+TCP W -1
+TCP W -1
+TCP X 683 384
+TCP C 2
+TCP X 683 384
+TCP C 1
+TCP X 683 384
+TCP C 1
+TCP T m
+TCP T e
+TCP T r
+TCP T h
+TCP T a
+TCP T b
+TCP T a
+EKRAN kapandi, onaylanan kare 9
+EKRAN ['TELFARE-EKRAN', 'Google sdk_gphone64_x86_64']
+EKRAN kapandi, onaylanan kare 9
+EKRAN ['TELFARE-EKRAN', 'Google sdk_gphone64_x86_64']
+EKRAN kapandi, onaylanan kare 0
