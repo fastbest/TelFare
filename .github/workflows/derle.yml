@@ -43,6 +43,15 @@ jobs:
       - name: EXE derle
         run: |
           pyinstaller --onefile --noconsole --hidden-import pystray._win32 --name TelFare-PC pc/telfare_pc.py
+      - name: EXE aciliyor mu
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/TelFare-PC.exe -ArgumentList '--arka' -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 40 -and -not $ok; $i++) { Start-Sleep 1; $ok = [bool](Get-NetTCPConnection -LocalPort 50507 -State Listen -ErrorAction SilentlyContinue) }
+          Stop-Process -Name TelFare-PC -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Get-Content "$env:APPDATA\TelFare\gunluk.txt"; throw "HATA exe ekran portunu acmadi" }
+          "TAMAM exe acildi"
       - uses: actions/upload-artifact@v4
         with:
           name: TelFare-PC
