@@ -98,6 +98,19 @@ public final class Dil {
         k("dosya", "файлов");
         k("İndirilenler/TelFare", "Загрузки/TelFare");
         k("Gönderilen dosya", "Отправлено файлов");
+        // Laptop ekranı
+        k("Laptop ekranına bağlanılıyor…", "Подключение к экрану ноутбука…");
+        k("Laptopta çıkan soruda Evet'e basın", "Нажмите «Да» в вопросе на ноутбуке");
+        k("Laptopta yeni TelFare-PC açık değil", "На ноутбуке не запущена новая TelFare-PC");
+        k("Bağlantı koptu, yeniden deneniyor…", "Связь прервалась, повторное подключение…");
+        k("Laptopta şifre ya da yönetici izni ekranı açık, buradan görünmez", "На ноутбуке открыт экран пароля или прав администратора, отсюда он не виден");
+        k("Klavye", "Клавиатура");
+        k("Ekranı kapat", "Закрыть экран");
+        k("Laptop ekranı", "Экран ноутбука");
+        k("Ekranı görmek için önce Wi-Fi ile laptopa bağlanın", "Чтобы видеть экран, сначала подключитесь к ноутбуку по Wi-Fi");
+        k("Tam ekran için telefonu yan çevirin", "Поверните телефон для полного экрана");
+        k("Laptopta izin verilmedi. 10 dakika sonra ya da TelFare-PC menüsünden izinleri sıfırlayıp yeniden deneyin.",
+                "На ноутбуке доступ не разрешён. Повторите через 10 минут или сбросьте разрешения в меню TelFare-PC.");
         // Ayarlar
         k("İmleç hızı: ", "Скорость курсора: ");
         k("Kaydırma yönünü ters çevir", "Обратное направление прокрутки");

@@ -1,5 +1,5 @@
 """TelFare-PC: telefondaki TelFare uygulamasından gelen fare/klavye komutlarını
-Windows'ta uygular. Ek kütüphane gerekmez (sadece Python + ctypes)."""
+Windows'ta uygular, isterse laptop ekranını telefona gösterir (ekran.py)."""
 
 import ctypes
 import socket
@@ -8,8 +8,11 @@ import threading
 import time
 import os
 import sys
+import re
 import winreg
 from ctypes import wintypes
+
+import ekran
 
 PORT = 50505
 
@@ -62,7 +65,7 @@ class INPUT(ctypes.Structure):
 user32.SendInput.argtypes = (wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
 
 FARE, KLAVYE = 0, 1
-M_HAREKET, M_TEKERLEK = 0x0001, 0x0800
+M_HAREKET, M_TEKERLEK, M_MUTLAK = 0x0001, 0x0800, 0x8000
 M_TUS = {1: (0x0002, 0x0004), 2: (0x0008, 0x0010), 3: (0x0020, 0x0040)}
 K_UZATILMIS, K_BIRAK, K_UNICODE = 0x0001, 0x0002, 0x0004
 
@@ -247,6 +250,10 @@ def _dosya_sunucusu():
     s.listen(5)
     while True:
         b, a = s.accept()
+        if not izinler.izinli(a[0]):
+            log("İzinsiz dosya reddedildi:", a[0])
+            b.close()
+            continue
         threading.Thread(target=_dosya_al, args=(b, a), daemon=True).start()
 
 
@@ -301,8 +308,127 @@ def hareket_ekle(dx, dy):
         _hareket_olay.set()
 
 
+def imleci_koy(x, y):
+    """Ekrandaki tam yere gider (0-65535, birincil ekran)."""
+    with _hareket_kilit:
+        _hareket[0] = _hareket[1] = 0.0
+    gonder(fare(M_HAREKET | M_MUTLAK, max(0, min(65535, x)), max(0, min(65535, y))))
+
+
+# ---------- Telefon izinleri ----------
+class Izinler:
+    """Yeni bir telefon laptopa ancak ekranda çıkan soruya Evet denirse bağlanabilir."""
+    TAZE = 20           # tanınan telefon kendini 1,5 sn'de bir hatırlatır
+    RED_SURESI = 600
+
+    def __init__(self, dosya=None):
+        self.dosya = dosya or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "TelFare", "izinli.txt")
+        self.kilit = threading.Lock()
+        self.kalici = set()
+        self.acik = {}      # ip -> son görülme
+        self.oturum = set()  # kimlik yollamayan eski sürümler (program kapanana kadar)
+        self.red = {}
+        self.eski_say = {}
+        self.soruluyor = None
+        try:
+            with open(self.dosya, encoding="utf-8") as f:
+                self.kalici = {x.split("\t")[0] for x in f.read().splitlines() if x}
+        except OSError:
+            pass
+
+    @staticmethod
+    def sor(ad, ip):
+        yazi = ('"%s" (%s) bu laptopa bağlanmak istiyor.\n\nİzin verirsen fareyi ve klavyeyi kullanabilir, '
+                "dosya gönderebilir ve ekranını görebilir.\n\nBu telefon senin mi, izin verilsin mi?" % (ad, ip))
+        # Evet/Hayır, soru, varsayılan Hayır, en önde; 45 sn cevap yoksa kapanır
+        return user32.MessageBoxTimeoutW(None, yazi, "TelFare: yeni telefon", 0x4 | 0x20 | 0x100 | 0x10000 | 0x40000, 0, 45000) == 6
+
+    def izinli(self, ip):
+        return ip in self.oturum or time.time() - self.acik.get(ip, 0) < self.TAZE
+
+    def _sor(self, ip, kimlik, ad):
+        evet = False
+        try:
+            evet = self.sor(ad, ip)
+        except Exception as e:
+            log("İzin sorulamadı:", e)
+        with self.kilit:
+            if evet:
+                self.red.pop(ip, None)
+                if kimlik:
+                    self.kalici.add(kimlik)
+                    self.acik[ip] = time.time()
+                    try:
+                        os.makedirs(os.path.dirname(self.dosya), exist_ok=True)
+                        with open(self.dosya, "a", encoding="utf-8") as f:
+                            f.write(kimlik + "\t" + ad + "\n")
+                    except OSError as e:
+                        log("İzin kaydedilemedi:", e)
+                else:
+                    self.oturum.add(ip)
+            else:
+                self.red[ip] = time.time() + self.RED_SURESI
+            self.soruluyor = None
+        log("Telefona izin verildi:" if evet else "Telefona izin verilmedi:", ad, ip)
+
+    def bak(self, ip, kimlik, ad):
+        """True izinli, False reddedildi, None soruluyor."""
+        if kimlik and not re.fullmatch("[0-9a-f]{32}", kimlik):
+            return False
+        ad = "".join(c for c in ad if c.isprintable()).replace('"', "").strip()[:40] or "Telefon"
+        with self.kilit:
+            if kimlik in self.kalici:
+                self.acik[ip] = time.time()
+                return True
+            if not kimlik and ip in self.oturum:
+                return True
+            if self.red.get(ip, 0) > time.time():
+                return False
+            if self.soruluyor is None:
+                self.soruluyor = ip
+                threading.Thread(target=self._sor, args=(ip, kimlik, ad), daemon=True).start()
+            return None
+
+    def bekle(self, ip, kimlik, ad, bekliyor):
+        """Ekran bağlantısı için: cevap gelene kadar bekler."""
+        if not kimlik:
+            return False
+        r = self.bak(ip, kimlik, ad)
+        if r is None:
+            bekliyor()
+            son = time.time() + 50
+            while r is None and time.time() < son:
+                time.sleep(0.3)
+                r = self.bak(ip, kimlik, ad)
+        return bool(r)
+
+    def eski_surum(self, ip):
+        """Kimlik yollamayan eski TelFare: birkaç yoklamadan sonra adresle sorulur."""
+        self.eski_say[ip] = self.eski_say.get(ip, 0) + 1
+        return self.bak(ip, "", "Eski sürüm TelFare") if self.eski_say[ip] >= 3 else None
+
+    def sifirla(self):
+        with self.kilit:
+            self.kalici.clear()
+            self.acik.clear()
+            self.oturum.clear()
+            self.red.clear()
+            self.eski_say.clear()
+            try:
+                os.remove(self.dosya)
+            except OSError:
+                pass
+
+
+izinler = Izinler()
+ekran_sunucu = ekran.Sunucu(izinler.bekle, lambda m: isle(m), log)
+
+
 def isle(m):
-    if m.startswith("M "):
+    if m.startswith("X "):
+        _, x, y = m.split()
+        imleci_koy(int(x), int(y))
+    elif m.startswith("M "):
         _, dx, dy = m.split()
         hareket_ekle(int(dx), int(dy))
     elif m.startswith("W "):
@@ -456,6 +582,7 @@ def _ip_izle(simge):
 
 
 def _udp_dongu(s, ad):
+    tanitan = {}
     while True:
         try:
             veri, adres = s.recvfrom(2048)
@@ -465,12 +592,24 @@ def _udp_dongu(s, ad):
         if m == "TELFARE?":
             s.sendto(("TELFARE!" + ad).encode("utf-8"), adres)
             continue
+        if m.startswith("H "):
+            kimlik, _, tel = m[2:].partition("\t")
+            tanitan[adres[0]] = time.time()
+            izinler.bak(adres[0], kimlik, tel)
+            continue
         if m == "P":
+            if not izinler.izinli(adres[0]):
+                if time.time() - tanitan.get(adres[0], 0) > 5:
+                    izinler.eski_surum(adres[0])
+                s.sendto(b"N", adres)
+                continue
             s.sendto(b"O", adres)
             if durum["telefon"] != adres[0]:
                 log("Telefon bağlandı:", adres[0])
             durum["telefon"] = adres[0]
             durum["telefon_zaman"] = time.time()
+            continue
+        if not izinler.izinli(adres[0]):
             continue
         try:
             isle(m)
@@ -504,6 +643,7 @@ def main():
         mesaj_kutusu("Otomatik başlatma kapatıldı. Program artık Windows ile açılmayacak.")
         return
 
+    ekran.dpi_ayarla()
     ad = socket.gethostname()
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -520,6 +660,7 @@ def main():
     threading.Thread(target=_udp_dongu, args=(s, ad), daemon=True).start()
     threading.Thread(target=_parlaklik_isci, daemon=True).start()
     threading.Thread(target=_dosya_sunucusu, daemon=True).start()
+    threading.Thread(target=ekran_sunucu.calis, daemon=True).start()
     threading.Thread(target=bluetooth_ac, daemon=True).start()
     threading.Thread(target=_hareket_isci, daemon=True).start()
 
@@ -542,6 +683,14 @@ def main():
         if os.path.exists(yol):
             os.startfile(yol)
 
+    def ekran_yazi(_):
+        a = ekran_sunucu.aktif
+        return "Ekranı görüyor: " + a.ad if a else "Ekran gösterilmiyor"
+
+    def izin_sifirla(_simge, _oge):
+        izinler.sifirla()
+        ekran_sunucu.durdur()
+
     def oto_degistir(_simge, _oge):
         otomatik_baslat(not _otomatik_acik_mi())
 
@@ -550,11 +699,13 @@ def main():
 
     simge = pystray.Icon("TelFare-PC", _simge_resmi(), "TelFare-PC (%s)" % ad, Menu(
         Oge(telefon_yazi, None, enabled=False),
+        Oge(ekran_yazi, None, enabled=False),
         Oge(ip_yazi, None, enabled=False),
         Oge(lambda _: BT_DURUM["yazi"], None, enabled=False),
         Menu.SEPARATOR,
         Oge("Gelen dosyalar klasörünü aç", klasor_ac, default=True),
         Oge("Günlüğü aç (sorun olursa)", gunluk_ac),
+        Oge("Telefon izinlerini sıfırla", izin_sifirla),
         Oge("Windows ile birlikte başlasın", oto_degistir, checked=lambda _: _otomatik_acik_mi()),
         Menu.SEPARATOR,
         Oge("Çıkış (TelFare'ı kapat)", cikis),

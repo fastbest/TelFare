@@ -20,6 +20,11 @@ Telefonu Wi-Fi üzerinden bilgisayar faresi ve klavyesi yapar.
 Wi-Fi ve Bluetooth birlikte açık kalır; ikisi de bağlıysa Bluetooth kullanılır.
 Not: Bluetooth'ta klavye İngilizce harflerle yazar; Türkçe/Kiril harfler için Wi-Fi kullanın.
 
+## Laptop ekranı (yalnız Wi-Fi)
+Alt sıradaki 🖥 laptopun ekranını açar. Telefon dikken ekran üstte, dokunmatik alan altta; yan çevirince laptop tam ekran olur.
+Tam ekranda: dokun = tık, çift dokun = çift tık, basılı tut = sağ tık, tek parmak kaydır = sayfa kaydır, çift dokunup tut = sürükle, iki parmak = yakınlaştır.
+Yeni bir telefon bağlanırken laptopta izin sorulur. İzinler saat yanındaki simgenin menüsünden sıfırlanır.
+
 ## Hareketler
 - Tek parmak kaydır: imleç
 - Dokun: sol tık · iki parmakla dokun: sağ tık

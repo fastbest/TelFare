@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
         klavyePanel = findViewById(R.id.klavyePanel);
         yazi = findViewById(R.id.yazi);
 
+        baglanti.kimlikAyarla(kimlik(), telefonAdi());
         baglanti.baslat();
         otoDinleyici();
         btBaslat();
@@ -138,8 +139,180 @@ public class MainActivity extends Activity {
         if (sonIp != null) baglanti.hedefAyarla(sonIp);
         else if (ayar.getString("btHost", null) == null) ana.postDelayed(this::yolSec, 400);
 
+        ekranKur();
         durumGuncelle();
         paylasimiAl(getIntent());
+    }
+
+    // ---------------------------------------------------------------- laptop ekranı
+
+    private EkranView ekran;
+    private EkranBaglanti ekranBag;
+    private boolean ekranAcik = false, izinSoylendi = false;
+    private Button btnEkran;
+
+    /** Laptopun bu telefonu tanıması için rastgele, kalıcı kimlik. */
+    private String kimlik() {
+        String k = ayar.getString("kimlik", "");
+        if (k.length() != 32) {
+            byte[] b = new byte[16];
+            new java.security.SecureRandom().nextBytes(b);
+            StringBuilder s = new StringBuilder();
+            for (byte x : b) s.append(String.format("%02x", x & 0xFF));
+            k = s.toString();
+            ayar.edit().putString("kimlik", k).apply();
+        }
+        return k;
+    }
+
+    private static String telefonAdi() {
+        String m = Build.MODEL == null ? "Telefon" : Build.MODEL, u = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
+        return (m.toLowerCase().startsWith(u.toLowerCase()) ? m : u + " " + m).replaceAll("[\\t\\n]", " ").trim();
+    }
+
+    private void ekranKur() {
+        ekran = findViewById(R.id.ekran);
+        ekran.setOlay(m -> {
+            if (ekranBag != null) ekranBag.gonder(m);
+            if (m.startsWith("C ")) titret();
+        });
+        LinearLayout t = findViewById(R.id.ekranTuslar);
+        int boy = (int) (40 * getResources().getDisplayMetrics().density);
+        Button k = kucukTus("⌨", v -> klavyeAcKapa()), x = kucukTus("✕", v -> ekranAcKapa());
+        k.setContentDescription(Dil.t("Klavye"));
+        x.setContentDescription(Dil.t("Ekranı kapat"));
+        t.addView(k, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, boy));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, boy);
+        lp.topMargin = boy / 6;
+        t.addView(x, lp);
+        ekran.addOnLayoutChangeListener((v, a, b, c, d, e, f, g, h) -> ana.post(this::ekranBoyu));
+    }
+
+    private void ekranAcKapa() {
+        if (!ekranAcik && baglanti.hedefIp() == null) {
+            Toast.makeText(this, Dil.t("Ekranı görmek için önce Wi-Fi ile laptopa bağlanın"), Toast.LENGTH_LONG).show();
+            baglanDiyalogu();
+            return;
+        }
+        ekranAcik = !ekranAcik;
+        if (ekranAcik) {
+            ekranBaslat();
+            if (!ayar.getBoolean("ekranIpucu", false)) {
+                ayar.edit().putBoolean("ekranIpucu", true).apply();
+                Toast.makeText(this, Dil.t("Tam ekran için telefonu yan çevirin"), Toast.LENGTH_LONG).show();
+            }
+        } else {
+            ekranDurdur();
+        }
+        setRequestedOrientation(ekranAcik ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        yerlesim();
+    }
+
+    private void ekranBaslat() {
+        ekranDurdur();
+        ekran.temizle();
+        final EkranBaglanti[] ben = new EkranBaglanti[1];
+        ben[0] = new EkranBaglanti(baglanti.hedefIp(), kimlik(), telefonAdi(), new EkranBaglanti.Olay() {
+            private boolean benimMi() {
+                return ekranBag == ben[0];
+            }
+
+            @Override
+            public void durum(String yazi) {
+                if (benimMi()) ekran.durum(yazi);
+            }
+
+            @Override
+            public void boyut(int w, int h) {
+                if (benimMi()) ekran.boyut(w, h);
+            }
+
+            @Override
+            public void parca(android.graphics.Bitmap b, int x, int y) {
+                if (benimMi()) ekran.parca(b, x, y);
+            }
+
+            @Override
+            public void imlec(int x, int y) {
+                if (benimMi()) ekran.imlec(x, y);
+            }
+
+            @Override
+            public void kare() {
+                if (!benimMi()) return;
+                ekran.durum("");
+                ekran.postInvalidate();
+            }
+
+            @Override
+            public void reddedildi() {
+                if (benimMi()) ekran.durum(Dil.t("Laptopta izin verilmedi. 10 dakika sonra ya da TelFare-PC menüsünden izinleri sıfırlayıp yeniden deneyin."));
+            }
+        });
+        ekranBag = ben[0];
+        ekranBag.baslat();
+    }
+
+    private void ekranDurdur() {
+        EkranBaglanti e = ekranBag;
+        ekranBag = null;
+        if (e != null) e.durdur();
+    }
+
+    private boolean yanMi() {
+        return getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        yerlesim();
+    }
+
+    /** Dik: ekran üstte, fare altta. Yan: yalnız laptop ekranı. */
+    @SuppressWarnings("deprecation")
+    private void yerlesim() {
+        boolean tam = ekranAcik && yanMi();
+        int gor = tam ? View.GONE : View.VISIBLE;
+        for (int id : new int[]{R.id.ustSira, R.id.padSira, R.id.tusSira, R.id.altSira}) findViewById(id).setVisibility(gor);
+        findViewById(R.id.ekranTuslar).setVisibility(tam ? View.VISIBLE : View.GONE);
+        findViewById(R.id.ekranKutu).setVisibility(ekranAcik ? View.VISIBLE : View.GONE);
+        int p = tam ? 0 : (int) (10 * getResources().getDisplayMetrics().density);
+        findViewById(R.id.kok).setPadding(p, p, p, p);
+        getWindow().getDecorView().setSystemUiVisibility(tam ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN : 0);
+        if (btnEkran != null) btnEkran.setBackgroundTintList(ekranAcik
+                ? android.content.res.ColorStateList.valueOf(0xFF2E9E62) : null);
+        ekranBoyu();
+    }
+
+    private void ekranBoyu() {
+        if (!ekranAcik) return;
+        View kutu = findViewById(R.id.ekranKutu), kok = findViewById(R.id.kok);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) kutu.getLayoutParams();
+        int ust = (int) (6 * getResources().getDisplayMetrics().density);
+        int boy;
+        float agirlik = 0;
+        if (yanMi()) {
+            boy = ust = 0;
+            agirlik = 1;
+        } else {
+            int en = kok.getWidth() - kok.getPaddingLeft() - kok.getPaddingRight();
+            boy = Math.min(Math.round(en * ekran.oran()), Math.max(1, kok.getHeight() * 45 / 100));
+        }
+        if (lp.height == boy && lp.weight == agirlik && lp.topMargin == ust) return;
+        lp.height = boy;
+        lp.weight = agirlik;
+        lp.topMargin = ust;
+        kutu.setLayoutParams(lp);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (klavyePanel.getVisibility() == View.VISIBLE) klavyeAcKapa();
+        else if (ekranAcik) ekranAcKapa();
+        else super.onBackPressed();
     }
 
     @Override
@@ -216,6 +389,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         ana.removeCallbacksAndMessages(null);
+        ekranDurdur();
         baglanti.durdur();
         if (bt != null) bt.durdur();
         if (btAlici != null) {
@@ -307,6 +481,9 @@ public class MainActivity extends Activity {
     private void altSiraKur() {
         LinearLayout sira = findViewById(R.id.altSira);
         sirayaEkle(sira, kucukTus("⌨", v -> klavyeAcKapa()), true);
+        btnEkran = kucukTus("🖥", v -> ekranAcKapa());
+        btnEkran.setContentDescription(Dil.t("Laptop ekranı"));
+        sirayaEkle(sira, btnEkran, false);
         sirayaEkle(sira, kucukTus("📁", v -> dosyaSec()), false);
         sirayaEkle(sira, kucukTus("🔇", v -> gonder("K mute")), false);
         sirayaEkle(sira, kucukTus("🔉", v -> gonder("K voldown")), false);
@@ -391,6 +568,9 @@ public class MainActivity extends Activity {
         boolean blue = bt != null && bt.bagliMi();
         btnAyar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 wifi || blue ? 0xFF2E9E62 : 0xFFC94A43));
+        boolean izinYok = !wifi && baglanti.izinBekliyorMu();
+        if (izinYok && !izinSoylendi) Toast.makeText(this, Dil.t("Laptopta çıkan soruda Evet'e basın"), Toast.LENGTH_LONG).show();
+        izinSoylendi = izinYok;
         StringBuilder y = new StringBuilder();
         if (blue) y.append("BT ✓ ").append(bt.bagliAd());
         else if (bt != null && bt.hazirMi()) y.append("BT –");
@@ -422,6 +602,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (ekranAcik && ekranBag == null && baglanti.hedefIp() != null) ekranBaslat();
         // Wi-Fi güç tasarrufu hareketleri toplu (zıplayarak) gönderir; açıkken kapat
         try {
             if (wifiKilit == null) {
@@ -439,6 +620,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        ekranDurdur();
         try {
             if (wifiKilit != null) wifiKilit.release();
         } catch (Exception ignored) {
@@ -454,11 +636,14 @@ public class MainActivity extends Activity {
             if (!kayitliAd.isEmpty() && !kayitliAd.equals(ad)) return;
             ayar.edit().putString("ip", ip).putString("ad", ad).apply();
             baglanti.hedefAyarla(ip);
+            if (ekranAcik) ana.postDelayed(() -> { if (ekranAcik && ekranBag != null) ekranBaslat(); }, 500);
         }));
     }
 
     /** Bluetooth bağlıysa onu, değilse Wi-Fi'ı kullanır. */
     private void gonder(String m) {
+        // tam ekranda yazı ve tuşlar dokunuşlarla aynı yoldan, sırası bozulmadan gitsin
+        if (ekranAcik && yanMi() && ekranBag != null && ekranBag.gonder(m)) return;
         if (bt != null && bt.bagliMi()) bt.gonder(m);
         else baglanti.gonder(m);
     }
@@ -693,6 +878,7 @@ public class MainActivity extends Activity {
         ayar.edit().putString("ip", ip).putString("ad", ad).apply();
         baglanti.hedefAyarla(ip);
         Toast.makeText(this, Dil.t("Bağlanılıyor: ") + ip, Toast.LENGTH_SHORT).show();
+        if (ekranAcik) ana.postDelayed(() -> { if (ekranAcik && ekranBag != null) ekranBaslat(); }, 500);
     }
 
     private void ayarDiyalogu() {

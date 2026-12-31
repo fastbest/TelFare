@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kok"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="10dp">
 
     <LinearLayout
+        android:id="@+id/ustSira"
         android:layout_width="match_parent"
         android:layout_height="36dp"
         android:gravity="center_vertical"
@@ -57,7 +59,31 @@
             android:layout_weight="1" />
     </LinearLayout>
 
+    <FrameLayout
+        android:id="@+id/ekranKutu"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginTop="6dp"
+        android:visibility="gone">
+
+        <uz.fastbest.telfare.EkranView
+            android:id="@+id/ekran"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:id="@+id/ekranTuslar"
+            android:layout_width="44dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|top"
+            android:layout_margin="6dp"
+            android:alpha="0.75"
+            android:orientation="vertical"
+            android:visibility="gone" />
+    </FrameLayout>
+
     <LinearLayout
+        android:id="@+id/padSira"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="6dp"
@@ -80,6 +106,7 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/tusSira"
         android:layout_width="match_parent"
         android:layout_height="50dp"
         android:layout_marginTop="6dp"
@@ -134,7 +161,7 @@
             android:background="@drawable/panel"
             android:hint="Buraya yazın, bilgisayara gider"
             android:textSize="14sp"
-            android:imeOptions="actionSend|flagNoExtractUi"
+            android:imeOptions="actionSend|flagNoExtractUi|flagNoFullscreen"
             android:inputType="text|textNoSuggestions"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"

@@ -29,6 +29,23 @@ public class Baglanti {
     private volatile boolean bitti = false;
     private volatile long sonCevap = 0;
     private volatile Dinleyici dinleyici;
+    private volatile String tanitim;
+    private volatile long sonRed = 0;
+
+    /** Laptop bu telefonu tanısın diye her yoklamada yollanır. */
+    public void kimlikAyarla(String kimlik, String ad) {
+        tanitim = "H " + kimlik + "\t" + ad;
+    }
+
+    /** Laptop bulundu ama henüz izin vermedi. */
+    public boolean izinBekliyorMu() {
+        return hedef != null && sonRed != 0 && SystemClock.elapsedRealtime() - sonRed < 4500;
+    }
+
+    private void yokla(InetAddress h) {
+        if (tanitim != null) gonderHemen(tanitim, h);
+        gonderHemen("P", h);
+    }
 
     public void baslat() {
         isParcacigi = new HandlerThread("telfare-ag");
@@ -49,7 +66,7 @@ public class Baglanti {
             @Override
             public void run() {
                 if (bitti) return;
-                if (hedef != null) gonderHemen("P", hedef);
+                if (hedef != null) yokla(hedef);
                 is.postDelayed(this, 1500);
             }
         }, 500);
@@ -71,7 +88,7 @@ public class Baglanti {
             try {
                 hedef = InetAddress.getByName(ip);
                 sonCevap = 0;
-                gonderHemen("P", hedef);
+                yokla(hedef);
             } catch (Exception e) {
                 hedef = null;
             }
@@ -141,7 +158,15 @@ public class Baglanti {
                 s.receive(p);
                 String m = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
                 InetAddress h = hedef;
-                if (h != null && h.equals(p.getAddress())) sonCevap = SystemClock.elapsedRealtime();
+                if (h != null && h.equals(p.getAddress())) {
+                    if (m.equals("O")) {
+                        sonCevap = SystemClock.elapsedRealtime();
+                        sonRed = 0;
+                    } else if (m.equals("N")) {
+                        sonRed = SystemClock.elapsedRealtime();
+                        sonCevap = 0;
+                    }
+                }
                 if (m.startsWith("TELFARE!")) {
                     Dinleyici d = dinleyici;
                     if (d != null) d.bulundu(m.substring(8), p.getAddress().getHostAddress());
